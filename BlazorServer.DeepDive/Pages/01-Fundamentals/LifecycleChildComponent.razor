@@ -1,0 +1,80 @@
+@implements IDisposable
+
+<div class="child-component-box">
+    <h4>🧒 Child Component</h4>
+    <p>Parameter Value: <strong>@Parameter</strong></p>
+    <p>Render Count: <strong>@renderCount</strong></p>
+    <p class="small-text">This child component demonstrates disposal and parameter changes.</p>
+</div>
+
+@code {
+    private int renderCount = 0;
+
+    /// <summary>
+    /// Parameter passed from parent component.
+    /// </summary>
+    [Parameter]
+    public string Parameter { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Callback to notify parent of lifecycle events.
+    /// </summary>
+    [Parameter]
+    public EventCallback<string> OnLifecycleEvent { get; set; }
+
+    /// <summary>
+    /// Constructor - Called when child component is created.
+    /// </summary>
+    public LifecycleChildComponent()
+    {
+        _ = NotifyParent("Constructor called");
+    }
+
+    /// <summary>
+    /// OnInitialized - Component is being initialized.
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        _ = NotifyParent("OnInitialized called");
+        base.OnInitialized();
+    }
+
+    /// <summary>
+    /// OnParametersSet - Parameters have changed.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        _ = NotifyParent($"OnParametersSet called (Parameter: {Parameter})");
+        base.OnParametersSet();
+    }
+
+    /// <summary>
+    /// OnAfterRender - Component has rendered.
+    /// </summary>
+    protected override void OnAfterRender(bool firstRender)
+    {
+        renderCount++;
+        _ = NotifyParent($"OnAfterRender called (firstRender: {firstRender})");
+        base.OnAfterRender(firstRender);
+    }
+
+    /// <summary>
+    /// Dispose - Component is being disposed.
+    /// </summary>
+    public void Dispose()
+    {
+        _ = NotifyParent("⚠️ Dispose called - Component is being removed!");
+    }
+
+    /// <summary>
+    /// Notify parent component of lifecycle event.
+    /// </summary>
+    private async Task NotifyParent(string message)
+    {
+        if (OnLifecycleEvent.HasDelegate)
+        {
+            await OnLifecycleEvent.InvokeAsync(message);
+        }
+    }
+}
+

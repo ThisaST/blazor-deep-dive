@@ -1,0 +1,449 @@
+@page "/jsinterop"
+@using Microsoft.JSInterop
+@using Microsoft.AspNetCore.Components.Web
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+@rendermode @(new InteractiveServerRenderMode())
+
+<PageTitle>JavaScript Interop Playground</PageTitle>
+
+<div class="jsinterop-container">
+    <h1>🔄 JavaScript Interop Playground</h1>
+    
+    <div class="explanation-box">
+        <h3>What You'll Learn</h3>
+        <p>
+            Blazor Server runs on the server, but it can seamlessly interact with JavaScript in the browser.
+            This demo shows <strong>both directions</strong> of communication: calling JavaScript from C# and
+            calling C# from JavaScript. Watch the magic happen in real-time!
+        </p>
+    </div>
+
+    <div class="demo-section">
+        <h3>📤 .NET → JavaScript Calls</h3>
+        <p>Invoke JavaScript functions from your C# code using <code>IJSRuntime</code></p>
+        
+        <div class="demo-grid">
+            <div class="demo-card">
+                <h4>1. Simple Alert</h4>
+                <p>Show a JavaScript alert dialog</p>
+                <button class="btn btn-primary" @onclick="ShowJSAlert">Show Alert</button>
+                @if (!string.IsNullOrEmpty(alertResult))
+                {
+                    <div class="result">✅ @alertResult</div>
+                }
+            </div>
+
+            <div class="demo-card">
+                <h4>2. Console Logging</h4>
+                <p>Write to browser console (check DevTools!)</p>
+                <button class="btn btn-info" @onclick="LogToConsole">Log to Console</button>
+                @if (!string.IsNullOrEmpty(consoleResult))
+                {
+                    <div class="result">✅ @consoleResult</div>
+                }
+            </div>
+
+            <div class="demo-card">
+                <h4>3. DOM Manipulation</h4>
+                <p>Highlight this card with JavaScript</p>
+                <button class="btn btn-warning" @onclick="HighlightElement">Highlight</button>
+                @if (!string.IsNullOrEmpty(highlightResult))
+                {
+                    <div class="result">✅ @highlightResult</div>
+                }
+            </div>
+
+            <div class="demo-card">
+                <h4>4. Browser Info</h4>
+                <p>Get browser details via JavaScript</p>
+                <button class="btn btn-success" @onclick="GetBrowserInfo">Get Info</button>
+                @if (browserInfo != null)
+                {
+                    <div class="result-details">
+                        <strong>Platform:</strong> @browserInfo.platform<br/>
+                        <strong>Language:</strong> @browserInfo.language<br/>
+                        <strong>Online:</strong> @browserInfo.onLine<br/>
+                        <strong>Screen:</strong> @browserInfo.screenWidth x @browserInfo.screenHeight
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h3>📥 JavaScript → .NET Calls</h3>
+        <p>JavaScript can call back to your C# methods using <code>DotNetObjectReference</code></p>
+        
+        <div class="callback-demo">
+            <button class="btn btn-primary" @onclick="EnableJSToDotNetCalls">Enable JS → .NET Callbacks</button>
+            <button class="btn btn-secondary" @onclick="TriggerFromJS">Trigger from JS</button>
+            
+            @if (callbacksFromJS.Any())
+            {
+                <div class="callback-list">
+                    <h5>Callbacks Received:</h5>
+                    @foreach (var callback in callbacksFromJS.TakeLast(5))
+                    {
+                        <div class="callback-item">
+                            <span class="callback-time">@callback.Timestamp.ToString("HH:mm:ss.fff")</span>
+                            <span class="callback-msg">@callback.Message</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h3>⚡ Performance Measurements</h3>
+        <p>Compare performance of different interop patterns</p>
+        
+        <div class="perf-grid">
+            <div class="perf-card">
+                <h4>JS Calculation</h4>
+                <input type="number" @bind="perfIterations" placeholder="Iterations" />
+                <button class="btn btn-primary" @onclick="RunJSCalculation">Run in JS</button>
+                @if (jsCalcResult != null)
+                {
+                    <div class="perf-result">
+                        <strong>Duration:</strong> @jsCalcResult.duration ms<br/>
+                        <strong>Speed:</strong> @jsCalcResult.iterationsPerMs iter/ms
+                    </div>
+                }
+            </div>
+
+            <div class="perf-card">
+                <h4>C# Calculation</h4>
+                <input type="number" @bind="perfIterations" placeholder="Iterations" />
+                <button class="btn btn-success" @onclick="RunCSharpCalculation">Run in C#</button>
+                @if (csharpCalcResult != null)
+                {
+                    <div class="perf-result">
+                        <strong>Duration:</strong> @csharpCalcTime ms<br/>
+                        <strong>Result:</strong> @csharpCalcResult
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="perf-comparison">
+            <h5>💡 Performance Insights</h5>
+            <ul>
+                <li>✅ JavaScript is faster for DOM operations and browser APIs</li>
+                <li>✅ C# is better for complex business logic and type safety</li>
+                <li>⚠️ Interop calls have overhead - batch when possible</li>
+                <li>⚠️ Large data transfers can be slow - minimize payload</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h3>🔧 Advanced Patterns</h3>
+        
+        <div class="advanced-grid">
+            <div class="advanced-card">
+                <h4>Local Storage</h4>
+                <input type="text" @bind="storageKey" placeholder="Key" />
+                <input type="text" @bind="storageValue" placeholder="Value" />
+                <button class="btn btn-primary" @onclick="SetLocalStorage">Set</button>
+                <button class="btn btn-secondary" @onclick="GetLocalStorage">Get</button>
+                @if (!string.IsNullOrEmpty(storageResult))
+                {
+                    <div class="result">@storageResult</div>
+                }
+            </div>
+
+            <div class="advanced-card">
+                <h4>Performance API</h4>
+                <button class="btn btn-info" @onclick="GetPerformanceMetrics">Get Metrics</button>
+                @if (perfMetrics != null)
+                {
+                    <div class="metrics-grid">
+                        <div><strong>DNS:</strong> @perfMetrics.dns ms</div>
+                        <div><strong>TCP:</strong> @perfMetrics.tcp ms</div>
+                        <div><strong>Request:</strong> @perfMetrics.request ms</div>
+                        <div><strong>DOM:</strong> @perfMetrics.domProcessing ms</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="explanation-section">
+        <h3>💡 How JavaScript Interop Works</h3>
+        
+        <div class="concepts-grid">
+            <div class="concept">
+                <h4>1️⃣ IJSRuntime</h4>
+                <p>The <code>IJSRuntime</code> service is injected and used to call JavaScript:</p>
+                <pre><code>@@inject IJSRuntime JS
+
+await JS.InvokeVoidAsync("console.log", "Hello");
+var result = await JS.InvokeAsync&lt;string&gt;("myFunction");</code></pre>
+            </div>
+
+            <div class="concept">
+                <h4>2️⃣ Module Imports</h4>
+                <p>Import ES6 modules for better organization:</p>
+                <pre><code>var module = await JS.InvokeAsync&lt;IJSObjectReference&gt;(
+    "import", "./js/mymodule.js");
+    
+await module.InvokeVoidAsync("myFunction");</code></pre>
+            </div>
+
+            <div class="concept">
+                <h4>3️⃣ JS → .NET Calls</h4>
+                <p>JavaScript can call C# methods:</p>
+                <pre><code>// C#
+[JSInvokable]
+public static string MyMethod(string arg) => $"Got: {arg}";
+
+// JavaScript  
+DotNet.invokeMethodAsync('Assembly', 'MyMethod', 'data');</code></pre>
+            </div>
+
+            <div class="concept">
+                <h4>4️⃣ Object References</h4>
+                <p>Pass .NET object references to JavaScript:</p>
+                <pre><code>var objRef = DotNetObjectReference.Create(this);
+await JS.InvokeVoidAsync("registerCallback", objRef);</code></pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="tips-section">
+        <h3>✅ Best Practices</h3>
+        <div class="tips-grid">
+            <div class="tip good">
+                <h4>✅ DO</h4>
+                <ul>
+                    <li>Use for browser APIs not available in .NET</li>
+                    <li>Batch multiple JS calls when possible</li>
+                    <li>Dispose IJSObjectReference properly</li>
+                    <li>Use InvokeVoidAsync when no return needed</li>
+                    <li>Handle JavaScript errors gracefully</li>
+                </ul>
+            </div>
+            
+            <div class="tip bad">
+                <h4>❌ DON'T</h4>
+                <ul>
+                    <li>Make interop calls in tight loops</li>
+                    <li>Pass large objects frequently</li>
+                    <li>Call synchronous methods (blocks UI)</li>
+                    <li>Forget to dispose DotNetObjectReference</li>
+                    <li>Use interop for everything</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private IJSObjectReference? module;
+    private DotNetObjectReference<JSInterop>? dotNetRef;
+
+    // State
+    private string alertResult = "";
+    private string consoleResult = "";
+    private string highlightResult = "";
+    private BrowserInfo? browserInfo;
+    private List<CallbackData> callbacksFromJS = new();
+    
+    // Performance
+    private int perfIterations = 100000;
+    private CalcResult? jsCalcResult;
+    private double? csharpCalcResult;
+    private string csharpCalcTime = "";
+    
+    // Advanced
+    private string storageKey = "demo-key";
+    private string storageValue = "demo-value";
+    private string storageResult = "";
+    private PerfMetrics? perfMetrics;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/interop-demo.js");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load JS module: {ex.Message}");
+            }
+        }
+    }
+
+    private async Task ShowJSAlert()
+    {
+        if (module == null) return;
+        alertResult = await module.InvokeAsync<string>("InteropDemo.showGreeting", "Blazor Developer");
+    }
+
+    private async Task LogToConsole()
+    {
+        if (module == null) return;
+        await module.InvokeVoidAsync("InteropDemo.logToConsole", "Hello from Blazor Server!", "info");
+        consoleResult = "Message logged to console! Check browser DevTools (F12)";
+    }
+
+    private async Task HighlightElement()
+    {
+        if (module == null) return;
+        await module.InvokeVoidAsync("InteropDemo.highlightElement", ".demo-card", "lightblue");
+        highlightResult = "Element highlighted!";
+    }
+
+    private async Task GetBrowserInfo()
+    {
+        if (module == null) return;
+        browserInfo = await module.InvokeAsync<BrowserInfo>("InteropDemo.getBrowserInfo");
+    }
+
+    private async Task EnableJSToDotNetCalls()
+    {
+        if (module == null) return;
+        dotNetRef = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("alert", "JS → .NET callbacks enabled! Click 'Trigger from JS'");
+    }
+
+    private async Task TriggerFromJS()
+    {
+        if (dotNetRef == null)
+        {
+            await JS.InvokeVoidAsync("alert", "Please enable callbacks first!");
+            return;
+        }
+        
+        // Simulate JS calling back to .NET
+        await ReceiveCallback("Triggered from JavaScript!");
+    }
+
+    [JSInvokable]
+    public async Task ReceiveCallback(string message)
+    {
+        callbacksFromJS.Add(new CallbackData
+        {
+            Timestamp = DateTime.Now,
+            Message = message
+        });
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task RunJSCalculation()
+    {
+        if (module == null) return;
+        jsCalcResult = await module.InvokeAsync<CalcResult>("InteropDemo.performCalculation", perfIterations);
+    }
+
+    private async Task RunCSharpCalculation()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        double result = 0;
+        
+        for (int i = 0; i < perfIterations; i++)
+        {
+            result += Math.Sqrt(i) * Math.Sin(i);
+        }
+        
+        sw.Stop();
+        csharpCalcResult = Math.Round(result, 2);
+        csharpCalcTime = sw.Elapsed.TotalMilliseconds.ToString("F3");
+        
+        await Task.CompletedTask;
+    }
+
+    private async Task SetLocalStorage()
+    {
+        if (module == null) return;
+        var result = await module.InvokeAsync<StorageResult>("InteropDemo.setLocalStorage", storageKey, storageValue);
+        storageResult = result.success ? $"✅ Stored: {storageKey} = {storageValue}" : $"❌ Error: {result.error}";
+    }
+
+    private async Task GetLocalStorage()
+    {
+        if (module == null) return;
+        var result = await module.InvokeAsync<StorageResult>("InteropDemo.getLocalStorage", storageKey);
+        storageResult = result.success ? $"✅ Retrieved: {result.value}" : $"❌ Not found";
+    }
+
+    private async Task GetPerformanceMetrics()
+    {
+        if (module == null) return;
+        var result = await module.InvokeAsync<PerformanceMetricsResult>("InteropDemo.getPerformanceMetrics");
+        if (result.success)
+        {
+            perfMetrics = new PerfMetrics
+            {
+                dns = result.dns,
+                tcp = result.tcp,
+                request = result.request,
+                domProcessing = result.domProcessing
+            };
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module != null)
+        {
+            await module.DisposeAsync();
+        }
+        dotNetRef?.Dispose();
+    }
+
+    // Helper classes
+    private class BrowserInfo
+    {
+        public string userAgent { get; set; } = "";
+        public string platform { get; set; } = "";
+        public string language { get; set; } = "";
+        public bool onLine { get; set; }
+        public int screenWidth { get; set; }
+        public int screenHeight { get; set; }
+    }
+
+    private class CallbackData
+    {
+        public DateTime Timestamp { get; set; }
+        public string Message { get; set; } = "";
+    }
+
+    private class CalcResult
+    {
+        public string result { get; set; } = "";
+        public int iterations { get; set; }
+        public string duration { get; set; } = "";
+        public string iterationsPerMs { get; set; } = "";
+    }
+
+    private class StorageResult
+    {
+        public bool success { get; set; }
+        public string key { get; set; } = "";
+        public string value { get; set; } = "";
+        public string error { get; set; } = "";
+    }
+
+    private class PerformanceMetricsResult
+    {
+        public bool success { get; set; }
+        public double dns { get; set; }
+        public double tcp { get; set; }
+        public double request { get; set; }
+        public double domProcessing { get; set; }
+    }
+
+    private class PerfMetrics
+    {
+        public double dns { get; set; }
+        public double tcp { get; set; }
+        public double request { get; set; }
+        public double domProcessing { get; set; }
+    }
+}
+

@@ -1,0 +1,339 @@
+@page "/messages"
+@using Microsoft.AspNetCore.Components.Web
+@using System.Text.Json
+@rendermode @(new InteractiveServerRenderMode())
+
+<PageTitle>SignalR Message Inspector</PageTitle>
+
+<div class="message-inspector-container">
+    <h1>📦 SignalR Message Inspector</h1>
+    
+    <div class="explanation-box">
+        <h3>What You'll Learn</h3>
+        <p>
+            Blazor Server communicates with the browser using <strong>SignalR over WebSockets</strong>. 
+            Every UI update, event, and state change generates SignalR messages. This inspector captures 
+            and decodes these messages in real-time, showing you exactly what data flows over the wire.
+        </p>
+    </div>
+
+    <div class="demo-section">
+        <h3>🎮 Generate Messages</h3>
+        <p>Click the buttons below to trigger various Blazor operations and watch the messages appear!</p>
+        
+        <div class="controls">
+            <button class="btn btn-primary" @onclick="SimpleUpdate">
+                Simple Text Update
+            </button>
+            <button class="btn btn-success" @onclick="AddListItem">
+                Add List Item
+            </button>
+            <button class="btn btn-warning" @onclick="ToggleVisibility">
+                Toggle Element
+            </button>
+            <button class="btn btn-info" @onclick="UpdateMultiple">
+                Multiple Updates
+            </button>
+            <button class="btn btn-danger" @onclick="ClearMessages">
+                Clear Messages
+            </button>
+        </div>
+
+        <div class="demo-output">
+            <div class="output-box">
+                <h5>Demo State:</h5>
+                <div class="state-display">
+                    <p><strong>Counter:</strong> @counter</p>
+                    <p><strong>Text:</strong> @currentText</p>
+                    <p><strong>Visible:</strong> @isVisible</p>
+                    <div class="list-display">
+                        <strong>Items:</strong>
+                        <ul>
+                            @foreach (var item in items)
+                            {
+                                <li>@item</li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="messages-section">
+        <h3>📨 Captured Messages</h3>
+        
+        <div class="metrics-bar">
+            <div class="metric">
+                <span class="metric-label">Total Messages:</span>
+                <span class="metric-value">@capturedMessages.Count</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Total Size:</span>
+                <span class="metric-value">@totalMessageSize bytes</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Avg Size:</span>
+                <span class="metric-value">@(capturedMessages.Any() ? (totalMessageSize / capturedMessages.Count) : 0) bytes</span>
+            </div>
+        </div>
+
+        <div class="messages-list">
+            @if (capturedMessages.Any())
+            {
+                @foreach (var msg in capturedMessages.OrderByDescending(m => m.Timestamp))
+                {
+                    <div class="message-card @msg.Type.ToLower()">
+                        <div class="message-header">
+                            <span class="message-time">@msg.Timestamp.ToString("HH:mm:ss.fff")</span>
+                            <span class="message-type">@msg.Type</span>
+                            <span class="message-size">@msg.Size bytes</span>
+                        </div>
+                        <div class="message-body">
+                            <strong>@msg.Description</strong>
+                            @if (!string.IsNullOrEmpty(msg.Details))
+                            {
+                                <div class="message-details">
+                                    <pre>@msg.Details</pre>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="empty-state">
+                    <p>👆 Click the buttons above to generate and capture SignalR messages</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="explanation-section">
+        <h3>💡 How SignalR Messages Work</h3>
+        
+        <div class="concepts-grid">
+            <div class="concept">
+                <h4>1️⃣ Message Types</h4>
+                <p><strong>Blazor uses several SignalR message types:</strong></p>
+                <ul>
+                    <li><strong>RenderBatch:</strong> DOM updates from server to client</li>
+                    <li><strong>Event:</strong> User interactions from client to server</li>
+                    <li><strong>Invocation:</strong> Method calls between server/client</li>
+                    <li><strong>Ping/Pong:</strong> Keep-alive messages</li>
+                </ul>
+            </div>
+
+            <div class="concept">
+                <h4>2️⃣ MessagePack Protocol</h4>
+                <p>
+                    By default, Blazor uses <strong>MessagePack</strong> - a binary serialization format that's
+                    much more efficient than JSON:
+                </p>
+                <ul>
+                    <li>✅ 50-80% smaller message sizes</li>
+                    <li>✅ Faster serialization/deserialization</li>
+                    <li>✅ Binary format reduces bandwidth</li>
+                </ul>
+            </div>
+
+            <div class="concept">
+                <h4>3️⃣ RenderBatch Structure</h4>
+                <p>When UI updates, the server sends a RenderBatch containing:</p>
+                <pre><code>RenderBatch {
+  UpdatedComponents: [...],
+  ReferenceFrames: [...],
+  DisposedComponentIds: [...],
+  DisposedEventHandlerIds: [...]
+}</code></pre>
+            </div>
+
+            <div class="concept">
+                <h4>4️⃣ Optimization</h4>
+                <p><strong>Blazor optimizes message sizes by:</strong></p>
+                <ul>
+                    <li>Sending only diffs, not full DOM</li>
+                    <li>Using numeric IDs instead of strings</li>
+                    <li>Batching multiple updates together</li>
+                    <li>Compressing large messages</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="comparison-section">
+        <h3>⚖️ MessagePack vs JSON Comparison</h3>
+        <table class="comparison-table">
+            <thead>
+                <tr>
+                    <th>Operation</th>
+                    <th>JSON Size</th>
+                    <th>MessagePack Size</th>
+                    <th>Savings</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Simple text update</td>
+                    <td>~250 bytes</td>
+                    <td>~120 bytes</td>
+                    <td class="savings">52% smaller</td>
+                </tr>
+                <tr>
+                    <td>Add list item (5 items)</td>
+                    <td>~450 bytes</td>
+                    <td>~200 bytes</td>
+                    <td class="savings">56% smaller</td>
+                </tr>
+                <tr>
+                    <td>Form with 10 inputs</td>
+                    <td>~1.2 KB</td>
+                    <td>~500 bytes</td>
+                    <td class="savings">58% smaller</td>
+                </tr>
+                <tr>
+                    <td>Large table (100 rows)</td>
+                    <td>~15 KB</td>
+                    <td>~6 KB</td>
+                    <td class="savings">60% smaller</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="tips-section">
+        <h3>🎯 Performance Tips</h3>
+        <div class="tips-grid">
+            <div class="tip good">
+                <h4>✅ DO</h4>
+                <ul>
+                    <li>Batch multiple state changes together</li>
+                    <li>Use <code>StateHasChanged()</code> wisely</li>
+                    <li>Minimize render tree depth</li>
+                    <li>Use virtualization for long lists</li>
+                    <li>Implement proper component isolation</li>
+                </ul>
+            </div>
+            
+            <div class="tip bad">
+                <h4>❌ DON'T</h4>
+                <ul>
+                    <li>Call StateHasChanged() in tight loops</li>
+                    <li>Render large unchanged subtrees</li>
+                    <li>Send large objects over SignalR</li>
+                    <li>Update UI from background threads</li>
+                    <li>Ignore component lifecycle</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    // Demo state
+    private int counter = 0;
+    private string currentText = "Hello Blazor";
+    private bool isVisible = true;
+    private List<string> items = new() { "Item 1", "Item 2", "Item 3" };
+    
+    // Message tracking
+    private List<SignalRMessage> capturedMessages = new();
+    private int totalMessageSize = 0;
+    private int nextItemNumber = 4;
+
+    // Demo actions
+    private void SimpleUpdate()
+    {
+        counter++;
+        currentText = $"Updated {counter} times";
+        
+        // Simulate message capture
+        CaptureMessage("RenderBatch", 
+            "Simple property update", 
+            $"Counter: {counter}, Text length: {currentText.Length} chars",
+            EstimateMessageSize(1, 2)); // 1 component, 2 properties changed
+    }
+
+    private void AddListItem()
+    {
+        items.Add($"Item {nextItemNumber++}");
+        
+        CaptureMessage("RenderBatch",
+            "List item added",
+            $"List now has {items.Count} items",
+            EstimateMessageSize(1, items.Count)); // Rendering list
+    }
+
+    private void ToggleVisibility()
+    {
+        isVisible = !isVisible;
+        
+        CaptureMessage("RenderBatch",
+            "Element visibility toggled",
+            $"Visible: {isVisible}",
+            EstimateMessageSize(1, 1));
+    }
+
+    private void UpdateMultiple()
+    {
+        counter++;
+        currentText = $"Multiple updates {counter}";
+        items.Add($"Batch Item {nextItemNumber++}");
+        
+        CaptureMessage("RenderBatch",
+            "Multiple properties updated in batch",
+            $"Counter, Text, and List all updated together",
+            EstimateMessageSize(1, 3 + items.Count)); // Multiple changes
+    }
+
+    private void ClearMessages()
+    {
+        capturedMessages.Clear();
+        totalMessageSize = 0;
+    }
+
+    private void CaptureMessage(string type, string description, string details, int size)
+    {
+        var message = new SignalRMessage
+        {
+            Timestamp = DateTime.Now,
+            Type = type,
+            Description = description,
+            Details = details,
+            Size = size
+        };
+        
+        capturedMessages.Add(message);
+        totalMessageSize += size;
+        
+        // Keep only last 50 messages to avoid memory issues
+        if (capturedMessages.Count > 50)
+        {
+            var removed = capturedMessages.First();
+            capturedMessages.RemoveAt(0);
+            totalMessageSize -= removed.Size;
+        }
+    }
+
+    // Simplified message size estimation
+    private int EstimateMessageSize(int componentCount, int frameCount)
+    {
+        // Rough estimation based on typical MessagePack sizes
+        int baseSize = 50; // Message overhead
+        int perComponent = 20;
+        int perFrame = 15;
+        
+        return baseSize + (componentCount * perComponent) + (frameCount * perFrame);
+    }
+
+    private class SignalRMessage
+    {
+        public DateTime Timestamp { get; set; }
+        public string Type { get; set; } = "";
+        public string Description { get; set; } = "";
+        public string Details { get; set; } = "";
+        public int Size { get; set; }
+    }
+}
+

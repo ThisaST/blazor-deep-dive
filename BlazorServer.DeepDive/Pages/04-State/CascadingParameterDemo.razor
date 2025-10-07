@@ -1,0 +1,93 @@
+@using Microsoft.AspNetCore.Components.Web
+@rendermode @(new InteractiveServerRenderMode())
+
+<div class="pattern-demo">
+    <h3>⬇️ Cascading Parameters Pattern</h3>
+    <p>Data flows down the component tree without explicit prop passing.</p>
+
+    <div class="demo-section">
+        <h4>Parent Cascading Value</h4>
+        @if (AppData != null)
+        {
+            <div class="cascading-info">
+                <div class="info-item">
+                    <strong>Title:</strong> @AppData.Title
+                </div>
+                <div class="info-item">
+                    <strong>Item Count:</strong> @AppData.Items.Count
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="demo-section">
+        <h4>Modify Cascaded Data</h4>
+        <div class="form-group">
+            <input type="text" @bind="newItem" placeholder="New item" />
+            <button @onclick="AddItem">Add Item</button>
+        </div>
+
+        <div class="item-list">
+            @if (AppData?.Items != null)
+            {
+                @foreach (var item in AppData.Items)
+                {
+                    <div class="item-chip">
+                        @item
+                        <button class="remove-btn" @onclick="() => RemoveItem(item)">×</button>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h4>🔗 Nested Child Component</h4>
+        <CascadingChildComponent />
+    </div>
+
+    <div class="info-box">
+        <strong>💡 How It Works:</strong>
+        <ul>
+            <li>Parent wraps children in <code>&lt;CascadingValue&gt;</code></li>
+            <li>Any descendant can access via <code>[CascadingParameter]</code></li>
+            <li>No need to pass through intermediate components</li>
+            <li>All descendants re-render when cascading value changes</li>
+            <li>Use <code>Name</code> parameter for multiple cascading values</li>
+        </ul>
+    </div>
+
+    <div class="metrics">
+        <span>Child Component Renders: <strong>@childRenderCount</strong></span>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter(Name = "AppData")]
+    public StateManagement.CascadingData? AppData { get; set; }
+
+    private string newItem = "";
+    private int childRenderCount = 0;
+
+    private void AddItem()
+    {
+        if (!string.IsNullOrWhiteSpace(newItem) && AppData != null)
+        {
+            AppData.Items.Add(newItem);
+            newItem = "";
+            StateHasChanged();
+        }
+    }
+
+    private void RemoveItem(string item)
+    {
+        AppData?.Items.Remove(item);
+        StateHasChanged();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) childRenderCount++;
+    }
+}
+

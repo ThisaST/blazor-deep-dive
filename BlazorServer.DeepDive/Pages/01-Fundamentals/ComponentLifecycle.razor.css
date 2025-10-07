@@ -1,0 +1,220 @@
+.lifecycle-container {
+    max-width: 1200px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+}
+
+.lifecycle-container h1 {
+    color: #0066cc;
+    margin-bottom: 1.5rem;
+    font-size: 2.5rem;
+}
+
+.explanation-box {
+    background: #f0f7ff;
+    border-left: 4px solid #0066cc;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    border-radius: 4px;
+}
+
+.explanation-box h3 {
+    margin-top: 0;
+    color: #0066cc;
+}
+
+.explanation-box ul {
+    margin: 0;
+    padding-left: 1.5rem;
+}
+
+.explanation-box li {
+    margin: 0.5rem 0;
+}
+
+.controls {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+}
+
+.btn {
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.btn-primary {
+    background: #0066cc;
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #0052a3;
+}
+
+.btn-secondary {
+    background: #6c757d;
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: #545b62;
+}
+
+.btn-success {
+    background: #28a745;
+    color: white;
+}
+
+.btn-success:hover {
+    background: #218838;
+}
+
+.btn-warning {
+    background: #ffc107;
+    color: #212529;
+}
+
+.btn-warning:hover {
+    background: #e0a800;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: white;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 1.5rem;
+    text-align: center;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: #666;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #0066cc;
+}
+
+.execution-log {
+    background: white;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.execution-log h3 {
+    margin-top: 0;
+    color: #333;
+}
+
+.log-entries {
+    max-height: 500px;
+    overflow-y: auto;
+    font-family: 'Courier New', monospace;
+}
+
+.log-entry {
+    display: grid;
+    grid-template-columns: 40px 1fr 100px 120px;
+    gap: 1rem;
+    padding: 0.75rem;
+    border-bottom: 1px solid #f0f0f0;
+    transition: background 0.2s;
+}
+
+.log-entry:hover {
+    background: #f8f9fa;
+}
+
+.log-entry.constructor {
+    background: #fff3cd;
+}
+
+.log-entry.lifecycle {
+    background: #d1ecf1;
+}
+
+.log-entry.render {
+    background: #d4edda;
+}
+
+.log-entry.manual {
+    background: #f8d7da;
+}
+
+.log-entry.dispose {
+    background: #e2e3e5;
+}
+
+.log-entry.child {
+    background: #e7e8ea;
+    font-size: 0.9em;
+    font-style: italic;
+}
+
+.log-icon {
+    font-size: 1.5rem;
+}
+
+.log-method {
+    font-weight: 500;
+}
+
+.log-time {
+    color: #666;
+    text-align: right;
+}
+
+.log-timestamp {
+    color: #999;
+    font-size: 0.9em;
+    text-align: right;
+}
+
+.child-component-section {
+    margin-top: 2rem;
+}
+
+.child-component-box {
+    background: #fff9e6;
+    border: 2px dashed #ffc107;
+    border-radius: 8px;
+    padding: 1.5rem;
+}
+
+.child-component-box h4 {
+    margin-top: 0;
+    color: #856404;
+}
+
+.small-text {
+    font-size: 0.9em;
+    color: #666;
+    margin-bottom: 0;
+}
+

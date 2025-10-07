@@ -1,0 +1,131 @@
+@using BlazorServer.DeepDive.Services
+@using Microsoft.AspNetCore.Components.Web
+@inject AppState AppState
+@implements IDisposable
+@rendermode @(new InteractiveServerRenderMode())
+
+<div class="pattern-demo">
+    <h3>⚡ Real-time Cross-Component Synchronization</h3>
+    <p>Multiple components staying in sync through event-driven state updates.</p>
+
+    <div class="demo-section">
+        <h4>Control Panel</h4>
+        <p>Make changes here and watch all components update in real-time:</p>
+        
+        <div class="control-grid">
+            <div class="control-item">
+                <button @onclick="() => AppState.IncrementNotifications()">
+                    📬 Add Notification
+                </button>
+            </div>
+            <div class="control-item">
+                <button @onclick="() => AppState.ClearNotifications()">
+                    🗑️ Clear Notifications
+                </button>
+            </div>
+            <div class="control-item">
+                <button @onclick="SimulateActivity">
+                    🎲 Simulate Activity
+                </button>
+            </div>
+            <div class="control-item">
+                <button @onclick="() => AppState.ResetState()">
+                    🔄 Reset Everything
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h4>📡 Synchronized Components</h4>
+        <p>All these components listen to the same AppState and update automatically:</p>
+        
+        <div class="sync-grid">
+            <SyncedComponent ComponentId="A" Icon="🟢" />
+            <SyncedComponent ComponentId="B" Icon="🔵" />
+            <SyncedComponent ComponentId="C" Icon="🟡" />
+            <SyncedComponent ComponentId="D" Icon="🔴" />
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h4>🎯 Event Subscription Pattern</h4>
+        <div class="code-example">
+            <pre><code>@@implements IDisposable
+
+@@code {
+    protected override void OnInitialized()
+    {
+        // Subscribe to specific events
+        AppState.OnUserNameChanged += HandleUserNameChange;
+        AppState.OnNotificationCountChanged += HandleNotificationChange;
+        AppState.OnThemeChanged += HandleThemeChange;
+    }
+
+    private void HandleUserNameChange(string newName)
+    {
+        // React to specific state change
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        // CRITICAL: Unsubscribe to prevent memory leaks!
+        AppState.OnUserNameChanged -= HandleUserNameChange;
+        AppState.OnNotificationCountChanged -= HandleNotificationChange;
+        AppState.OnThemeChanged -= HandleThemeChange;
+    }
+}</code></pre>
+        </div>
+    </div>
+
+    <div class="info-box">
+        <strong>💡 How It Works:</strong>
+        <ul>
+            <li><strong>Event Pattern:</strong> State service exposes events (<code>Action</code> delegates)</li>
+            <li><strong>Subscription:</strong> Components subscribe in <code>OnInitialized()</code></li>
+            <li><strong>Notification:</strong> State changes invoke event, triggering <code>StateHasChanged()</code></li>
+            <li><strong>Selective Updates:</strong> Only subscribed components re-render</li>
+            <li><strong>Memory Management:</strong> Always unsubscribe in <code>Dispose()</code></li>
+        </ul>
+    </div>
+
+    <div class="warning-box">
+        <strong>⚠️ Memory Leak Prevention:</strong>
+        <p>If you subscribe to events but don't unsubscribe in <code>Dispose()</code>, the component 
+        will never be garbage collected! This is one of the most common memory leaks in Blazor applications.</p>
+    </div>
+
+    <div class="performance-tip">
+        <strong>⚡ Performance Tip:</strong>
+        <p>Use specific events (<code>OnUserNameChanged</code>) instead of a generic <code>OnChange</code> 
+        when you only care about specific state properties. This allows for more granular control over re-renders.</p>
+    </div>
+</div>
+
+@code {
+    private async Task SimulateActivity()
+    {
+        var random = new Random();
+        for (int i = 0; i < 5; i++)
+        {
+            AppState.IncrementNotifications();
+            await Task.Delay(300);
+        }
+        await Task.Delay(500);
+        AppState.UserName = $"User_{random.Next(1000, 9999)}";
+        await Task.Delay(300);
+        AppState.Theme = new[] { "light", "dark", "blue", "green" }[random.Next(4)];
+    }
+
+    protected override void OnInitialized()
+    {
+        AppState.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        AppState.OnChange -= StateHasChanged;
+    }
+}
+

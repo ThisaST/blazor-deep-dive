@@ -1,0 +1,519 @@
+@page "/events"
+@using Microsoft.AspNetCore.Components.Web
+@rendermode @(new InteractiveServerRenderMode())
+
+<PageTitle>Event Handling Deep Dive</PageTitle>
+
+<div class="event-handling-container">
+    <h1>⚡ Event Handling Deep Dive</h1>
+    
+    <div class="explanation-box">
+        <h3>What You'll Learn</h3>
+        <p>
+            Blazor uses a clever <strong>event delegation</strong> strategy - it attaches ONE event listener 
+            at the document level, not one per element! This demo shows how events are captured, serialized, 
+            sent to the server (in Server mode), and how Blazor tracks which handler to invoke.
+        </p>
+    </div>
+
+    <div class="demo-grid">
+        <!-- Left: Interactive Examples -->
+        <div class="demo-section">
+            <h3>🎯 Interactive Event Examples</h3>
+            
+            <!-- Click Event -->
+            <div class="example-box">
+                <h4>1. Click Event</h4>
+                <button class="btn btn-primary" @onclick="HandleClick">
+                    Click Me! (Count: @clickCount)
+                </button>
+                <div class="event-info">
+                    <strong>Last Click:</strong> @lastClickTime
+                </div>
+            </div>
+
+            <!-- Mouse Events -->
+            <div class="example-box">
+                <h4>2. Mouse Events</h4>
+                <div class="mouse-tracker" 
+                     @onmousemove="HandleMouseMove"
+                     @onmouseenter="HandleMouseEnter"
+                     @onmouseleave="HandleMouseLeave">
+                    <div class="mouse-status">
+                        @if (isMouseInside)
+                        {
+                            <span class="status-badge active">Mouse Inside 🖱️</span>
+                        }
+                        else
+                        {
+                            <span class="status-badge">Mouse Outside</span>
+                        }
+                    </div>
+                    <div class="mouse-coords">
+                        Position: X: @mouseX, Y: @mouseY
+                    </div>
+                    <div class="move-count">
+                        Move Events: @mouseMoveCount
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Events -->
+            <div class="example-box">
+                <h4>3. Input Events</h4>
+                <input type="text" 
+                       class="form-input"
+                       placeholder="Type something..."
+                       @oninput="HandleInput"
+                       @onchange="HandleChange"
+                       value="@inputValue" />
+                <div class="event-info">
+                    <strong>oninput fired:</strong> @inputEventCount times<br />
+                    <strong>onchange fired:</strong> @changeEventCount times<br />
+                    <strong>Current value:</strong> @inputValue
+                </div>
+                <div class="info-note">
+                    💡 <strong>oninput</strong> fires on every keystroke,
+                    <strong>onchange</strong> fires when you blur the field
+                </div>
+            </div>
+
+            <!-- Checkbox Event -->
+            <div class="example-box">
+                <h4>4. Checkbox Event</h4>
+                <label class="checkbox-label">
+                    <input type="checkbox" @onchange="HandleCheckboxChange" checked="@isChecked" />
+                    <span>Enable Feature (@(isChecked ? "ON" : "OFF"))</span>
+                </label>
+                <div class="event-info">
+                    Status changed @checkboxChangeCount times
+                </div>
+            </div>
+
+            <!-- preventDefault Example -->
+            <div class="example-box">
+                <h4>5. preventDefault Example</h4>
+                <form @onsubmit="HandleFormSubmit" @onsubmit:preventDefault="true">
+                    <input type="text" 
+                           class="form-input" 
+                           placeholder="Enter text..." 
+                           @bind="formInputValue" />
+                    <button type="submit" class="btn btn-success">
+                        Submit Form
+                    </button>
+                </form>
+                <div class="event-info">
+                    <strong>Form submitted:</strong> @formSubmitCount times<br />
+                    <strong>Last value:</strong> @lastFormValue
+                </div>
+                <div class="info-note">
+                    💡 <strong>preventDefault</strong> stops the default form submission (page reload)
+                </div>
+            </div>
+
+            <!-- stopPropagation Example -->
+            <div class="example-box">
+                <h4>6. stopPropagation Example</h4>
+                <div class="outer-box" @onclick="HandleOuterClick">
+                    <p>Outer Box (Clicked @outerClickCount times)</p>
+                    <div class="inner-box" @onclick="HandleInnerClick" @onclick:stopPropagation="true">
+                        Inner Box (Clicked @innerClickCount times)
+                        <br /><small>Click propagation is STOPPED here</small>
+                    </div>
+                </div>
+                <div class="info-note">
+                    💡 <strong>stopPropagation</strong> prevents the event from bubbling up to parent elements
+                </div>
+            </div>
+
+            <!-- Custom EventCallback -->
+            <div class="example-box">
+                <h4>7. Custom EventCallback</h4>
+                <EventCallbackChildComponent OnCustomEvent="HandleCustomEvent" />
+                <div class="event-info">
+                    <strong>Custom events received:</strong> @customEventCount<br />
+                    <strong>Last message:</strong> @lastCustomMessage
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Event Analysis -->
+        <div class="demo-section">
+            <h3>📊 Event Analysis & Metrics</h3>
+            
+            <div class="metrics-box">
+                <h4>Performance Metrics</h4>
+                <div class="metric-row">
+                    <span class="metric-label">Total Events Fired:</span>
+                    <span class="metric-value">@TotalEvents</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Events Per Second:</span>
+                    <span class="metric-value">@eventsPerSecond.ToString("F1")</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Avg Event Latency:</span>
+                    <span class="metric-value">@avgLatency.ToString("F2") ms</span>
+                </div>
+            </div>
+
+            <div class="event-log">
+                <h4>📋 Recent Events Log</h4>
+                <div class="log-entries">
+                    @foreach (var log in eventLogs.TakeLast(10).Reverse())
+                    {
+                        <div class="log-entry">
+                            <span class="log-time">@log.Timestamp.ToString("HH:mm:ss.fff")</span>
+                            <span class="log-event">@log.EventType</span>
+                            <span class="log-latency">@log.Latency.ToString("F2") ms</span>
+                        </div>
+                    }
+                </div>
+                <button class="btn btn-warning btn-sm" @onclick="ClearEventLog">Clear Log</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="explanation-box">
+        <h3>💡 How Blazor Event Delegation Works</h3>
+        <div class="concepts-grid">
+            <div class="concept">
+                <h4>🎯 Single Listener Strategy</h4>
+                <p>
+                    Blazor registers <strong>ONE</strong> event listener at the document level for each event type,
+                    not one per element! When you click a button, the event bubbles up to the document listener,
+                    which then determines which Blazor handler to invoke.
+                </p>
+                <pre><code>// blazor.server.js (simplified)
+document.addEventListener('click', (e) => {
+  const target = findEventTarget(e);
+  const handlerId = target.getAttribute('__blazorEventHandlerId');
+  if (handlerId) {
+    sendEventToServer(handlerId, e);
+  }
+});</code></pre>
+            </div>
+            
+            <div class="concept">
+                <h4>🔢 Event Handler IDs</h4>
+                <p>
+                    Each <code>@@onclick</code> gets assigned a unique <strong>Event Handler ID</strong>.
+                    This ID is stored as a DOM attribute. When the event fires, Blazor uses this ID
+                    to know which C# method to invoke.
+                </p>
+                <pre><code>&lt;button __blazorEventHandlerId="42"&gt;
+  Click Me
+&lt;/button&gt;</code></pre>
+            </div>
+            
+            <div class="concept">
+                <h4>📦 Event Argument Serialization</h4>
+                <p>
+                    In <strong>Blazor Server</strong>, event arguments are serialized to JSON and sent over SignalR.
+                    Only necessary properties are sent (e.g., mouse X/Y, key code).
+                    In <strong>Blazor WASM</strong>, no serialization needed - direct JS interop!
+                </p>
+            </div>
+            
+            <div class="concept">
+                <h4>⚡ Event Processing Flow</h4>
+                <ol>
+                    <li>User clicks button in browser</li>
+                    <li>Event bubbles to document listener</li>
+                    <li>Blazor finds handler ID from DOM</li>
+                    <li><strong>[Server]</strong> Event sent via SignalR</li>
+                    <li>C# handler method invoked</li>
+                    <li><code>StateHasChanged()</code> called automatically</li>
+                    <li>Render tree diff calculated</li>
+                    <li><strong>[Server]</strong> RenderBatch sent back</li>
+                    <li>DOM updated with changes</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <div class="deep-dive-section">
+        <h3>🔬 Under the Hood</h3>
+        
+        <div class="code-explanation">
+            <h4>What Happens When You Write:</h4>
+            <pre><code>&lt;button @@onclick="HandleClick"&gt;Click Me&lt;/button&gt;</code></pre>
+            
+            <h4>Blazor Compiles This To:</h4>
+            <pre><code>builder.OpenElement(0, "button");
+builder.AddAttribute(1, "onclick", 
+    EventCallback.Factory.Create(this, HandleClick));
+builder.AddContent(2, "Click Me");
+builder.CloseElement();</code></pre>
+            
+            <h4>Which Generates HTML Like:</h4>
+            <pre><code>&lt;button blazor:onclick="42" blazor:eventhandler="..."&gt;
+  Click Me
+&lt;/button&gt;</code></pre>
+            
+            <h4>And JavaScript Handles It:</h4>
+            <pre><code>// When button is clicked, blazor.server.js does:
+const handlerId = element.getAttribute('blazor:onclick');
+const eventArgs = {
+  type: 'click',
+  detail: event.detail,
+  screenX: event.screenX,
+  screenY: event.screenY,
+  // ... more properties
+};
+
+// Send to server via SignalR
+connection.send('DispatchBrowserEvent', {
+  eventHandlerId: handlerId,
+  eventArgs: eventArgs
+});</code></pre>
+        </div>
+    </div>
+
+    <div class="comparison-section">
+        <h3>⚖️ Server vs WebAssembly Comparison</h3>
+        <table class="comparison-table">
+            <thead>
+                <tr>
+                    <th>Aspect</th>
+                    <th>Blazor Server</th>
+                    <th>Blazor WebAssembly</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Event Flow</strong></td>
+                    <td>Browser → SignalR → Server → C# Handler</td>
+                    <td>Browser → WASM → C# Handler</td>
+                </tr>
+                <tr>
+                    <td><strong>Latency</strong></td>
+                    <td>15-30ms (network round-trip)</td>
+                    <td>&lt;1ms (local)</td>
+                </tr>
+                <tr>
+                    <td><strong>Serialization</strong></td>
+                    <td>Event args serialized to JSON</td>
+                    <td>Direct JS-WASM interop</td>
+                </tr>
+                <tr>
+                    <td><strong>High-Frequency Events</strong></td>
+                    <td>Can be laggy (mousemove, scroll)</td>
+                    <td>Smooth and responsive</td>
+                </tr>
+                <tr>
+                    <td><strong>Network Usage</strong></td>
+                    <td>Every event = SignalR message</td>
+                    <td>No network traffic</td>
+                </tr>
+                <tr>
+                    <td><strong>Best For</strong></td>
+                    <td>Form submissions, button clicks</td>
+                    <td>Animations, real-time interactions</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    // Event counters
+    private int clickCount = 0;
+    private int mouseMoveCount = 0;
+    private int inputEventCount = 0;
+    private int changeEventCount = 0;
+    private int checkboxChangeCount = 0;
+    private int formSubmitCount = 0;
+    private int outerClickCount = 0;
+    private int innerClickCount = 0;
+    private int customEventCount = 0;
+
+    // Event state
+    private string lastClickTime = "Never";
+    private bool isMouseInside = false;
+    private int mouseX = 0;
+    private int mouseY = 0;
+    private string inputValue = "";
+    private bool isChecked = false;
+    private string formInputValue = "";
+    private string lastFormValue = "";
+    private string lastCustomMessage = "";
+
+    // Performance metrics
+    private List<EventLogEntry> eventLogs = new();
+    private DateTime startTime = DateTime.Now;
+    private double eventsPerSecond = 0;
+    private double avgLatency = 0;
+    private System.Diagnostics.Stopwatch eventStopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+    private int TotalEvents => clickCount + mouseMoveCount + inputEventCount + 
+                               changeEventCount + checkboxChangeCount + formSubmitCount + 
+                               outerClickCount + innerClickCount + customEventCount;
+
+    /// <summary>
+    /// Handle button click event.
+    /// </summary>
+    private void HandleClick()
+    {
+        var latency = LogEvent("click");
+        clickCount++;
+        lastClickTime = DateTime.Now.ToString("HH:mm:ss.fff");
+    }
+
+    /// <summary>
+    /// Handle mouse move event.
+    /// Note: This can be high-frequency, so there's some latency in Server mode.
+    /// </summary>
+    private void HandleMouseMove(MouseEventArgs e)
+    {
+        var latency = LogEvent("mousemove");
+        mouseMoveCount++;
+        mouseX = (int)e.ClientX;
+        mouseY = (int)e.ClientY;
+        
+        // Don't call StateHasChanged for every mousemove (too expensive in Server mode)
+        // In a real app, you'd throttle/debounce this
+        if (mouseMoveCount % 10 == 0)
+        {
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// Handle mouse enter event.
+    /// </summary>
+    private void HandleMouseEnter()
+    {
+        LogEvent("mouseenter");
+        isMouseInside = true;
+    }
+
+    /// <summary>
+    /// Handle mouse leave event.
+    /// </summary>
+    private void HandleMouseLeave()
+    {
+        LogEvent("mouseleave");
+        isMouseInside = false;
+    }
+
+    /// <summary>
+    /// Handle input event (fires on every keystroke).
+    /// </summary>
+    private void HandleInput(ChangeEventArgs e)
+    {
+        LogEvent("input");
+        inputEventCount++;
+        inputValue = e.Value?.ToString() ?? "";
+    }
+
+    /// <summary>
+    /// Handle change event (fires when input loses focus).
+    /// </summary>
+    private void HandleChange(ChangeEventArgs e)
+    {
+        LogEvent("change");
+        changeEventCount++;
+        inputValue = e.Value?.ToString() ?? "";
+    }
+
+    /// <summary>
+    /// Handle checkbox change.
+    /// </summary>
+    private void HandleCheckboxChange(ChangeEventArgs e)
+    {
+        LogEvent("checkbox-change");
+        checkboxChangeCount++;
+        isChecked = e.Value is bool b && b;
+    }
+
+    /// <summary>
+    /// Handle form submission.
+    /// preventDefault is set to true, so page won't reload.
+    /// </summary>
+    private void HandleFormSubmit()
+    {
+        LogEvent("form-submit");
+        formSubmitCount++;
+        lastFormValue = formInputValue;
+    }
+
+    /// <summary>
+    /// Handle outer box click (demonstrates event bubbling).
+    /// </summary>
+    private void HandleOuterClick()
+    {
+        LogEvent("outer-click");
+        outerClickCount++;
+    }
+
+    /// <summary>
+    /// Handle inner box click (demonstrates stopPropagation).
+    /// </summary>
+    private void HandleInnerClick()
+    {
+        LogEvent("inner-click");
+        innerClickCount++;
+        // stopPropagation is set in the markup, so HandleOuterClick won't fire
+    }
+
+    /// <summary>
+    /// Handle custom event from child component.
+    /// </summary>
+    private void HandleCustomEvent(string message)
+    {
+        LogEvent("custom-event");
+        customEventCount++;
+        lastCustomMessage = message;
+    }
+
+    /// <summary>
+    /// Log an event and calculate latency.
+    /// </summary>
+    private double LogEvent(string eventType)
+    {
+        var latency = eventStopwatch.Elapsed.TotalMilliseconds;
+        eventStopwatch.Restart();
+
+        eventLogs.Add(new EventLogEntry
+        {
+            EventType = eventType,
+            Timestamp = DateTime.Now,
+            Latency = latency
+        });
+
+        // Calculate metrics
+        var elapsed = (DateTime.Now - startTime).TotalSeconds;
+        if (elapsed > 0)
+        {
+            eventsPerSecond = TotalEvents / elapsed;
+        }
+
+        if (eventLogs.Count > 0)
+        {
+            avgLatency = eventLogs.Average(e => e.Latency);
+        }
+
+        return latency;
+    }
+
+    /// <summary>
+    /// Clear the event log.
+    /// </summary>
+    private void ClearEventLog()
+    {
+        eventLogs.Clear();
+        startTime = DateTime.Now;
+    }
+
+    /// <summary>
+    /// Represents a logged event entry.
+    /// </summary>
+    private class EventLogEntry
+    {
+        public string EventType { get; set; } = "";
+        public DateTime Timestamp { get; set; }
+        public double Latency { get; set; }
+    }
+}
+

@@ -1,0 +1,81 @@
+.synced-card {
+    background: white;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+    transition: all 0.3s;
+}
+
+.synced-card:hover {
+    border-color: #6366f1;
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.2);
+}
+
+.card-header {
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    color: white;
+    padding: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.card-header .icon {
+    font-size: 1.5rem;
+}
+
+.card-header .title {
+    font-weight: 600;
+}
+
+.card-body {
+    padding: 1.5rem;
+}
+
+.sync-data .data-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.sync-data .data-item:last-child {
+    border-bottom: none;
+}
+
+.sync-data .label {
+    color: #64748b;
+    font-weight: 500;
+}
+
+.sync-data .value {
+    color: #1e293b;
+    font-weight: 600;
+}
+
+.sync-data .badge {
+    background: #ef4444;
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.9rem;
+}
+
+.card-footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 2px solid #f1f5f9;
+    font-size: 0.85rem;
+    color: #64748b;
+}
+
+.update-time {
+    font-family: 'Courier New', monospace;
+}
+
+.render-count {
+    font-weight: 600;
+}
+

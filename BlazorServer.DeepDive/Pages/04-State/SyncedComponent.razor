@@ -1,0 +1,76 @@
+@using BlazorServer.DeepDive.Services
+@using Microsoft.AspNetCore.Components.Web
+@inject AppState AppState
+@implements IDisposable
+@rendermode @(new InteractiveServerRenderMode())
+
+<div class="synced-card">
+    <div class="card-header">
+        <span class="icon">@Icon</span>
+        <span class="title">Component @ComponentId</span>
+    </div>
+    <div class="card-body">
+        <div class="sync-data">
+            <div class="data-item">
+                <span class="label">User:</span>
+                <span class="value">@AppState.UserName</span>
+            </div>
+            <div class="data-item">
+                <span class="label">Notifications:</span>
+                <span class="value badge">@AppState.NotificationCount</span>
+            </div>
+            <div class="data-item">
+                <span class="label">Theme:</span>
+                <span class="value">@AppState.Theme</span>
+            </div>
+        </div>
+        <div class="card-footer">
+            <span class="update-time">Last update: @lastUpdateTime</span>
+            <span class="render-count">Renders: @renderCount</span>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public string ComponentId { get; set; } = "?";
+
+    [Parameter]
+    public string Icon { get; set; } = "⭐";
+
+    private string lastUpdateTime = "";
+    private int renderCount = 0;
+
+    protected override void OnInitialized()
+    {
+        // Subscribe to state changes
+        AppState.OnChange += HandleStateChange;
+        UpdateTime();
+    }
+
+    private void HandleStateChange()
+    {
+        UpdateTime();
+        StateHasChanged();
+    }
+
+    private void UpdateTime()
+    {
+        lastUpdateTime = DateTime.Now.ToString("HH:mm:ss");
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            renderCount++;
+        }
+    }
+
+    public void Dispose()
+    {
+        // Unsubscribe to prevent memory leaks
+        AppState.OnChange -= HandleStateChange;
+    }
+}
+

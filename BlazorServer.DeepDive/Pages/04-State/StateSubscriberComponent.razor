@@ -1,0 +1,58 @@
+@using BlazorServer.DeepDive.Services
+@using Microsoft.AspNetCore.Components.Web
+@inject AppState AppState
+@implements IDisposable
+@rendermode @(new InteractiveServerRenderMode())
+
+<div class="subscriber-card">
+    <h5>@SubscriberName</h5>
+    <div class="subscriber-data">
+        <div class="data-row">
+            <span class="label">User:</span>
+            <span class="value">@AppState.UserName</span>
+        </div>
+        <div class="data-row">
+            <span class="label">Theme:</span>
+            <span class="value">@AppState.Theme</span>
+        </div>
+        <div class="data-row">
+            <span class="label">Notifications:</span>
+            <span class="value badge">@AppState.NotificationCount</span>
+        </div>
+        <div class="data-row">
+            <span class="label">Renders:</span>
+            <span class="value">@renderCount</span>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public string SubscriberName { get; set; } = "Subscriber";
+
+    private int renderCount = 0;
+
+    protected override void OnInitialized()
+    {
+        AppState.OnChange += HandleStateChange;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            renderCount++;
+        }
+    }
+
+    private void HandleStateChange()
+    {
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        AppState.OnChange -= HandleStateChange;
+    }
+}
+

@@ -1,0 +1,29 @@
+<div class="child-event-component">
+    <p>Child Component with Custom Event</p>
+    <button class="btn btn-info" @onclick="TriggerCustomEvent">
+        Trigger Custom Event
+    </button>
+</div>
+
+@code {
+    /// <summary>
+    /// EventCallback parameter that parent can subscribe to.
+    /// </summary>
+    [Parameter]
+    public EventCallback<string> OnCustomEvent { get; set; }
+
+    private int triggerCount = 0;
+
+    /// <summary>
+    /// Trigger the custom event and notify parent.
+    /// </summary>
+    private async Task TriggerCustomEvent()
+    {
+        triggerCount++;
+        var message = $"Custom event #{triggerCount} from child component!";
+        
+        // Invoke the EventCallback to notify the parent
+        await OnCustomEvent.InvokeAsync(message);
+    }
+}
+

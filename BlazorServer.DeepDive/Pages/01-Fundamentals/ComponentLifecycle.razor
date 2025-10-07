@@ -1,0 +1,289 @@
+@page "/lifecycle"
+@using Microsoft.AspNetCore.Components.Web
+@rendermode @(new InteractiveServerRenderMode())
+
+<PageTitle>Component Lifecycle Deep Dive</PageTitle>
+
+<div class="lifecycle-container">
+    <h1>🔄 Component Lifecycle Deep Dive</h1>
+    
+    <div class="explanation-box">
+        <h3>What You'll Learn</h3>
+        <p>
+            This demo shows the <strong>exact execution order</strong> of all component lifecycle methods,
+            with precise timestamps. You'll see when each method is called, how long it takes,
+            and understand the difference between synchronous and asynchronous lifecycle methods.
+        </p>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-primary" @onclick="TriggerRerender">🔄 Trigger Re-render</button>
+        <button class="btn btn-secondary" @onclick="ChangeParameter">📝 Change Parameter</button>
+        <button class="btn btn-success" @onclick="ToggleChild">@(showChild ? "❌ Dispose Child" : "✅ Create Child")</button>
+        <button class="btn btn-warning" @onclick="ClearLog">🗑️ Clear Log</button>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Render Count</div>
+            <div class="stat-value">@renderCount</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">StateHasChanged Calls</div>
+            <div class="stat-value">@stateHasChangedCount</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Last Render Time</div>
+            <div class="stat-value">@lastRenderTime ms</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Total Lifetime</div>
+            <div class="stat-value">@GetLifetime()</div>
+        </div>
+    </div>
+
+    <div class="execution-log">
+        <h3>📋 Execution Log</h3>
+        <div class="log-entries">
+            @foreach (var entry in logEntries)
+            {
+                <div class="log-entry @entry.Type">
+                    <span class="log-icon">@entry.Icon</span>
+                    <span class="log-method">@entry.Method</span>
+                    <span class="log-time">@entry.ElapsedMs ms</span>
+                    <span class="log-timestamp">@entry.Timestamp.ToString("HH:mm:ss.fff")</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (showChild)
+    {
+        <div class="child-component-section">
+            <h3>Child Component</h3>
+            <LifecycleChildComponent 
+                Parameter="@childParameter" 
+                OnLifecycleEvent="HandleChildLifecycleEvent" />
+        </div>
+    }
+
+    <div class="explanation-box">
+        <h3>💡 Key Insights</h3>
+        <ul>
+            <li><strong>Constructor</strong> runs first, even before parameters are set</li>
+            <li><strong>SetParametersAsync</strong> is the root of the lifecycle - it calls other methods</li>
+            <li><strong>OnInitialized</strong> runs once when component is first created</li>
+            <li><strong>OnParametersSet</strong> runs every time parameters change (including first time)</li>
+            <li><strong>BuildRenderTree</strong> is called to generate the render output</li>
+            <li><strong>OnAfterRender</strong> runs after the UI is updated (firstRender = @firstRenderFlag)</li>
+            <li><strong>StateHasChanged()</strong> queues a re-render - batched with other renders</li>
+        </ul>
+    </div>
+</div>
+
+@code {
+    // Lifecycle tracking
+    private readonly List<LogEntry> logEntries = new();
+    private readonly System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+    private readonly DateTime createdAt = DateTime.Now;
+    
+    // Statistics
+    private int renderCount = 0;
+    private int stateHasChangedCount = 0;
+    private double lastRenderTime = 0;
+    private bool firstRenderFlag = true;
+    
+    // State
+    private bool showChild = false;
+    private string childParameter = "Initial Value";
+    private int parameterVersion = 1;
+
+    /// <summary>
+    /// Constructor - Called first when component instance is created.
+    /// No parameters are available yet.
+    /// </summary>
+    public ComponentLifecycle()
+    {
+        AddLog("Constructor", "constructor", "🏗️");
+    }
+
+    /// <summary>
+    /// SetParametersAsync - Root of the component lifecycle.
+    /// This is where parameters are set and other lifecycle methods are triggered.
+    /// </summary>
+    public override async Task SetParametersAsync(ParameterView parameters)
+    {
+        AddLog("SetParametersAsync (Start)", "lifecycle", "⚙️");
+        await base.SetParametersAsync(parameters);
+        AddLog("SetParametersAsync (End)", "lifecycle", "⚙️");
+    }
+
+    /// <summary>
+    /// OnInitialized - Called once when component is first created.
+    /// Use this for one-time initialization.
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        AddLog("OnInitialized", "lifecycle", "🎬");
+        base.OnInitialized();
+    }
+
+    /// <summary>
+    /// OnInitializedAsync - Async version of OnInitialized.
+    /// Runs after OnInitialized if both are overridden.
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        AddLog("OnInitializedAsync (Start)", "lifecycle", "🎬");
+        
+        // Simulate async operation
+        await Task.Delay(1);
+        
+        AddLog("OnInitializedAsync (End)", "lifecycle", "🎬");
+        await base.OnInitializedAsync();
+    }
+
+    /// <summary>
+    /// OnParametersSet - Called every time parameters change (including first render).
+    /// Use this to react to parameter changes.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        AddLog("OnParametersSet", "lifecycle", "📥");
+        base.OnParametersSet();
+    }
+
+    /// <summary>
+    /// OnParametersSetAsync - Async version of OnParametersSet.
+    /// </summary>
+    protected override async Task OnParametersSetAsync()
+    {
+        AddLog("OnParametersSetAsync (Start)", "lifecycle", "📥");
+        await Task.Delay(1);
+        AddLog("OnParametersSetAsync (End)", "lifecycle", "📥");
+        await base.OnParametersSetAsync();
+    }
+
+    /// <summary>
+    /// OnAfterRender - Called after component has rendered.
+    /// Use this for JavaScript interop or DOM manipulation.
+    /// </summary>
+    protected override void OnAfterRender(bool firstRender)
+    {
+        firstRenderFlag = firstRender;
+        renderCount++;
+        AddLog($"OnAfterRender (firstRender: {firstRender})", "render", "🎨");
+        
+        // Calculate render time
+        if (logEntries.Count >= 2)
+        {
+            lastRenderTime = Math.Round(logEntries[^1].ElapsedMs - logEntries[^2].ElapsedMs, 2);
+        }
+        
+        base.OnAfterRender(firstRender);
+    }
+
+    /// <summary>
+    /// OnAfterRenderAsync - Async version of OnAfterRender.
+    /// </summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        AddLog($"OnAfterRenderAsync (firstRender: {firstRender})", "render", "🎨");
+        await base.OnAfterRenderAsync(firstRender);
+    }
+
+    /// <summary>
+    /// Dispose - Called when component is being removed/disposed.
+    /// </summary>
+    public void Dispose()
+    {
+        AddLog("Dispose", "dispose", "🗑️");
+    }
+
+    /// <summary>
+    /// Manually trigger StateHasChanged to queue a re-render.
+    /// This demonstrates that renders are batched.
+    /// </summary>
+    private void TriggerRerender()
+    {
+        stateHasChangedCount++;
+        AddLog($"→ StateHasChanged() called #{stateHasChangedCount}", "manual", "🔔");
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Change a parameter to trigger OnParametersSet lifecycle.
+    /// </summary>
+    private void ChangeParameter()
+    {
+        parameterVersion++;
+        childParameter = $"Version {parameterVersion}";
+        AddLog($"→ Parameter changed to: {childParameter}", "manual", "📝");
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Toggle child component to demonstrate disposal.
+    /// </summary>
+    private void ToggleChild()
+    {
+        showChild = !showChild;
+        AddLog($"→ Child component {(showChild ? "created" : "disposed")}", "manual", "👶");
+    }
+
+    /// <summary>
+    /// Clear the execution log.
+    /// </summary>
+    private void ClearLog()
+    {
+        logEntries.Clear();
+        renderCount = 0;
+        stateHasChangedCount = 0;
+        lastRenderTime = 0;
+    }
+
+    /// <summary>
+    /// Handle lifecycle events from child component.
+    /// </summary>
+    private void HandleChildLifecycleEvent(string message)
+    {
+        AddLog($"   Child: {message}", "child", "👶");
+    }
+
+    /// <summary>
+    /// Get the total lifetime of this component instance.
+    /// </summary>
+    private string GetLifetime()
+    {
+        var elapsed = DateTime.Now - createdAt;
+        return $"{elapsed.TotalSeconds:F1}s";
+    }
+
+    /// <summary>
+    /// Add an entry to the execution log with timing information.
+    /// </summary>
+    private void AddLog(string method, string type, string icon)
+    {
+        logEntries.Add(new LogEntry
+        {
+            Method = method,
+            Type = type,
+            Icon = icon,
+            ElapsedMs = Math.Round(sw.Elapsed.TotalMilliseconds, 2),
+            Timestamp = DateTime.Now
+        });
+    }
+
+    /// <summary>
+    /// Represents a single lifecycle event in the log.
+    /// </summary>
+    private class LogEntry
+    {
+        public string Method { get; set; } = "";
+        public string Type { get; set; } = "";
+        public string Icon { get; set; } = "";
+        public double ElapsedMs { get; set; }
+        public DateTime Timestamp { get; set; }
+    }
+}
+

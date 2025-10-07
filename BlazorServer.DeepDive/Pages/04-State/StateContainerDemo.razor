@@ -1,0 +1,95 @@
+@using BlazorServer.DeepDive.Services
+@using Microsoft.AspNetCore.Components.Web
+@inject AppState AppState
+@implements IDisposable
+@rendermode @(new InteractiveServerRenderMode())
+
+<div class="pattern-demo">
+    <h3>🗄️ State Container Service Pattern</h3>
+    <p>Centralized state management using a scoped service with event notifications.</p>
+
+    <div class="demo-section">
+        <h4>Modify Application State</h4>
+        <div class="form-group">
+            <label>User Name:</label>
+            <input type="text" @bind="newUserName" placeholder="Enter name" />
+            <button @onclick="UpdateUserName">Update Name</button>
+        </div>
+
+        <div class="form-group">
+            <label>Theme:</label>
+            <select @bind="newTheme">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="blue">Blue</option>
+                <option value="green">Green</option>
+            </select>
+            <button @onclick="UpdateTheme">Update Theme</button>
+        </div>
+
+        <div class="form-group">
+            <label>Notifications:</label>
+            <button @onclick="() => AppState.IncrementNotifications()">Add Notification</button>
+            <button @onclick="() => AppState.ClearNotifications()">Clear All</button>
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h4>📡 Live State Subscribers</h4>
+        <p>These components automatically update when state changes:</p>
+        
+        <div class="subscriber-grid">
+            <StateSubscriberComponent SubscriberName="Subscriber A" />
+            <StateSubscriberComponent SubscriberName="Subscriber B" />
+            <StateSubscriberComponent SubscriberName="Subscriber C" />
+        </div>
+    </div>
+
+    <div class="info-box">
+        <strong>💡 How It Works:</strong>
+        <ul>
+            <li>AppState is registered as <code>Scoped</code> - one instance per circuit</li>
+            <li>Components subscribe via <code>AppState.OnChange += StateHasChanged</code></li>
+            <li>State changes trigger <code>OnChange</code> event</li>
+            <li>All subscribed components re-render automatically</li>
+            <li>Components must unsubscribe in <code>Dispose()</code> to prevent memory leaks</li>
+        </ul>
+    </div>
+</div>
+
+@code {
+    private string newUserName = "";
+    private string newTheme = "light";
+    private int renderCount = 0;
+
+    protected override void OnInitialized()
+    {
+        AppState.OnChange += HandleStateChange;
+    }
+
+    private void HandleStateChange()
+    {
+        renderCount++;
+        StateHasChanged();
+    }
+
+    private void UpdateUserName()
+    {
+        if (!string.IsNullOrWhiteSpace(newUserName))
+        {
+            AppState.UserName = newUserName;
+            newUserName = "";
+        }
+    }
+
+    private void UpdateTheme()
+    {
+        AppState.Theme = newTheme;
+    }
+
+    public void Dispose()
+    {
+        AppState.OnChange -= HandleStateChange;
+    }
+}
+

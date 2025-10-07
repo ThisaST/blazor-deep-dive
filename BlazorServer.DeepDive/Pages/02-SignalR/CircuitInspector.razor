@@ -1,0 +1,324 @@
+@page "/circuits"
+@using Microsoft.AspNetCore.Components.Web
+@using BlazorServer.DeepDive.Services
+@implements IDisposable
+@rendermode @(new InteractiveServerRenderMode())
+
+<PageTitle>Circuit Inspector</PageTitle>
+
+<div class="circuit-inspector-container">
+    <h1>📡 Circuit Inspector - SignalR Deep Dive</h1>
+    
+    <div class="explanation-box">
+        <h3>What You'll Learn</h3>
+        <p>
+            Every Blazor Server connection creates a <strong>Circuit</strong> - a server-side representation 
+            of your user session. This demo shows active circuits in real-time, their lifecycle, 
+            and how SignalR manages connections.
+        </p>
+    </div>
+
+    <div class="stats-banner">
+        <div class="stat-large">
+            <div class="stat-number">@DeepDiveCircuitHandler.ActiveCircuits.Count</div>
+            <div class="stat-label">Active Circuits</div>
+        </div>
+        <div class="stat-large">
+            <div class="stat-number">@totalConnections</div>
+            <div class="stat-label">Total Connections</div>
+        </div>
+        <div class="stat-large">
+            <div class="stat-number">@(currentCircuit?.ConnectionCount ?? 0)</div>
+            <div class="stat-label">Your Reconnections</div>
+        </div>
+    </div>
+
+    <div class="current-circuit-box">
+        <h3>🔵 Your Current Circuit</h3>
+        @if (currentCircuit != null)
+        {
+            <div class="circuit-detail-grid">
+                <div class="detail-item">
+                    <span class="detail-label">Circuit ID:</span>
+                    <code class="detail-value">@currentCircuitId</code>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Created:</span>
+                    <span class="detail-value">@currentCircuit.CreatedAt.ToString("HH:mm:ss")</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Age:</span>
+                    <span class="detail-value">@FormatTimeSpan(currentCircuit.Age)</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Last Activity:</span>
+                    <span class="detail-value">@FormatTimeSpan(currentCircuit.IdleTime) ago</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Connection Count:</span>
+                    <span class="detail-value">@currentCircuit.ConnectionCount</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Status:</span>
+                    <span class="detail-value status-active">🟢 Connected</span>
+                </div>
+            </div>
+        }
+        else
+        {
+            <p class="no-circuit">⚠️ Could not detect current circuit. This shouldn't happen!</p>
+        }
+    </div>
+
+    <div class="all-circuits-section">
+        <h3>📊 All Active Circuits</h3>
+        
+        @if (DeepDiveCircuitHandler.ActiveCircuits.Any())
+        {
+            <div class="circuits-grid">
+                @foreach (var circuit in DeepDiveCircuitHandler.ActiveCircuits.OrderByDescending(c => c.Value.CreatedAt))
+                {
+                    var isCurrentCircuit = circuit.Key == currentCircuitId;
+                    <div class="circuit-card @(isCurrentCircuit ? "current-circuit" : "")">
+                        <div class="circuit-header">
+                            <span class="circuit-icon">@(isCurrentCircuit ? "🔵" : "⚪")</span>
+                            <span class="circuit-title">@(isCurrentCircuit ? "You" : "Other User")</span>
+                            @if (isCurrentCircuit)
+                            {
+                                <span class="badge badge-primary">Current</span>
+                            }
+                        </div>
+                        
+                        <div class="circuit-info">
+                            <div class="info-row">
+                                <span class="info-label">ID:</span>
+                                <code class="info-value">@circuit.Key.Substring(0, Math.Min(20, circuit.Key.Length))...</code>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Created:</span>
+                                <span class="info-value">@circuit.Value.CreatedAt.ToString("HH:mm:ss")</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Lifetime:</span>
+                                <span class="info-value">@FormatTimeSpan(circuit.Value.Age)</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Idle:</span>
+                                <span class="info-value">@FormatTimeSpan(circuit.Value.IdleTime)</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Reconnections:</span>
+                                <span class="info-value">@(circuit.Value.ConnectionCount - 1)</span>
+                            </div>
+                        </div>
+                        
+                        <div class="circuit-footer">
+                            <div class="status-indicator">
+                                <span class="status-dot active"></span>
+                                <span class="status-text">Active</span>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <p>No active circuits detected. This is unusual!</p>
+            </div>
+        }
+    </div>
+
+    <div class="explanation-box">
+        <h3>💡 Understanding Circuits</h3>
+        <div class="concepts-grid">
+            <div class="concept">
+                <h4>🔵 What is a Circuit?</h4>
+                <p>
+                    A Circuit is the server-side representation of a Blazor Server user session.
+                    It maintains component state, handles events, and manages the SignalR connection.
+                </p>
+            </div>
+            <div class="concept">
+                <h4>🔄 Connection Lifecycle</h4>
+                <ol>
+                    <li>HTTP request loads page (static)</li>
+                    <li>blazor.server.js initiates SignalR</li>
+                    <li>Circuit created on server</li>
+                    <li>WebSocket or Long-Polling established</li>
+                    <li>Component tree initialized</li>
+                    <li>Interactive mode activated</li>
+                </ol>
+            </div>
+            <div class="concept">
+                <h4>🟡 Reconnection</h4>
+                <p>
+                    If network drops, Blazor automatically attempts reconnection with exponential backoff.
+                    The circuit stays alive for ~3 minutes waiting for reconnection.
+                </p>
+            </div>
+            <div class="concept">
+                <h4>🔴 Circuit Disposal</h4>
+                <p>
+                    Circuits are disposed when:
+                    • User closes tab/window<br/>
+                    • Connection times out (default 3 min)<br/>
+                    • Server explicitly terminates it<br/>
+                    • All component state is lost on disposal
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="deep-dive-section">
+        <h3>🔬 Behind the Scenes</h3>
+        <div class="code-explanation">
+            <h4>Our Custom CircuitHandler:</h4>
+            <pre><code>public class DeepDiveCircuitHandler : CircuitHandler
+{
+    // Called when circuit is created
+    public override Task OnCircuitOpenedAsync(Circuit circuit, 
+        CancellationToken cancellationToken)
+    {
+        ActiveCircuits[circuit.Id] = new CircuitInfo { ... };
+        Logger.LogInformation("🔵 Circuit OPENED: {CircuitId}", circuit.Id);
+        return base.OnCircuitOpenedAsync(circuit, cancellationToken);
+    }
+
+    // Called when connection is established/re-established
+    public override Task OnConnectionUpAsync(Circuit circuit,
+        CancellationToken cancellationToken)
+    {
+        Logger.LogInformation("🟢 Connection UP: {CircuitId}", circuit.Id);
+        return base.OnConnectionUpAsync(circuit, cancellationToken);
+    }
+
+    // Called when connection is lost (network issue)
+    public override Task OnConnectionDownAsync(Circuit circuit,
+        CancellationToken cancellationToken)
+    {
+        Logger.LogWarning("🟡 Connection DOWN: {CircuitId}", circuit.Id);
+        return base.OnConnectionDownAsync(circuit, cancellationToken);
+    }
+
+    // Called when circuit is being disposed
+    public override Task OnCircuitClosedAsync(Circuit circuit,
+        CancellationToken cancellationToken)
+    {
+        ActiveCircuits.Remove(circuit.Id);
+        Logger.LogInformation("🔴 Circuit CLOSED: {CircuitId}", circuit.Id);
+        return base.OnCircuitClosedAsync(circuit, cancellationToken);
+    }
+}</code></pre>
+        </div>
+        
+        <div class="terminal-output">
+            <h4>📋 Check Your Terminal</h4>
+            <p>Look at the console where you ran <code>dotnet run</code>. You should see these colored emoji logs showing circuit events in real-time!</p>
+            <div class="terminal-example">
+                <div>info: 🔵 Circuit OPENED: abc123...</div>
+                <div>info: 🟢 Connection UP: abc123... (connection #1)</div>
+                <div>warn: 🟡 Connection DOWN: abc123...</div>
+                <div>info: 🟢 Connection UP: abc123... (connection #2)</div>
+                <div>info: 🔴 Circuit CLOSED: abc123... after 00:05:23</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="actions-section">
+        <h3>🧪 Experiments to Try</h3>
+        <div class="experiments-grid">
+            <div class="experiment">
+                <h4>1️⃣ Open Multiple Tabs</h4>
+                <p>Open this app in another browser tab or window. Watch the circuit count increase!</p>
+            </div>
+            <div class="experiment">
+                <h4>2️⃣ Test Reconnection</h4>
+                <p>Open DevTools (F12) → Network tab → Find WebSocket connection → Right-click → Close. Watch Blazor reconnect!</p>
+            </div>
+            <div class="experiment">
+                <h4>3️⃣ Watch Terminal Logs</h4>
+                <p>Keep an eye on your terminal console. Every circuit event is logged with colored emoji!</p>
+            </div>
+            <div class="experiment">
+                <h4>4️⃣ Close and Reopen</h4>
+                <p>Close this tab, wait 3+ minutes, then open again. You'll see the old circuit was disposed!</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string? currentCircuitId;
+    private CircuitInfo? currentCircuit;
+    private int totalConnections = 0;
+    private System.Threading.Timer? refreshTimer;
+
+    /// <summary>
+    /// Initialize and try to detect the current circuit ID.
+    /// This is tricky since circuit ID isn't directly exposed to components.
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        // Try to find our circuit by looking for the most recently created one
+        // In a real scenario with multiple users, you'd use other techniques
+        DetectCurrentCircuit();
+        
+        // Count total connections across all circuits
+        totalConnections = DeepDiveCircuitHandler.ActiveCircuits.Sum(c => c.Value.ConnectionCount);
+        
+        // Setup auto-refresh every 2 seconds to update timing displays
+        refreshTimer = new System.Threading.Timer(_ =>
+        {
+            InvokeAsync(() =>
+            {
+                totalConnections = DeepDiveCircuitHandler.ActiveCircuits.Sum(c => c.Value.ConnectionCount);
+                StateHasChanged();
+            });
+        }, null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
+    }
+
+    /// <summary>
+    /// Attempt to detect which circuit belongs to this component instance.
+    /// </summary>
+    private void DetectCurrentCircuit()
+    {
+        if (DeepDiveCircuitHandler.ActiveCircuits.Any())
+        {
+            // In a real app with auth, you'd match by user ID
+            // For demo purposes, assume the most recently active circuit is ours
+            var mostRecent = DeepDiveCircuitHandler.ActiveCircuits
+                .OrderByDescending(c => c.Value.LastActivityAt)
+                .FirstOrDefault();
+            
+            if (mostRecent.Key != null)
+            {
+                currentCircuitId = mostRecent.Key;
+                currentCircuit = mostRecent.Value;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Format a TimeSpan into a human-readable string.
+    /// </summary>
+    private string FormatTimeSpan(TimeSpan timeSpan)
+    {
+        if (timeSpan.TotalSeconds < 60)
+            return $"{timeSpan.TotalSeconds:F0}s";
+        else if (timeSpan.TotalMinutes < 60)
+            return $"{timeSpan.TotalMinutes:F0}m {timeSpan.Seconds}s";
+        else
+            return $"{timeSpan.TotalHours:F0}h {timeSpan.Minutes}m";
+    }
+
+    /// <summary>
+    /// Clean up the refresh timer.
+    /// </summary>
+    public void Dispose()
+    {
+        refreshTimer?.Dispose();
+    }
+}
+

@@ -1,0 +1,103 @@
+﻿<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">🔬 Blazor Deep Dive</a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+            </NavLink>
+        </div>
+
+        <hr class="nav-divider" />
+
+        <div class="nav-section-header">
+            🎯 01. Fundamentals
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="lifecycle">
+                <span class="bi bi-arrow-repeat" aria-hidden="true"></span> Component Lifecycle
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="rendertree">
+                <span class="bi bi-tree" aria-hidden="true"></span> Render Tree Explorer
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="events">
+                <span class="bi bi-lightning" aria-hidden="true"></span> Event Handling
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="jsinterop">
+                <span class="bi bi-arrows-repeat" aria-hidden="true"></span> JS Interop
+            </NavLink>
+        </div>
+
+        <hr class="nav-divider" />
+
+        <div class="nav-section-header">
+            📡 02. SignalR & Circuits
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="circuits">
+                <span class="bi bi-diagram-2" aria-hidden="true"></span> Circuit Inspector
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="messages">
+                <span class="bi bi-envelope" aria-hidden="true"></span> Message Inspector
+            </NavLink>
+        </div>
+
+        <hr class="nav-divider" />
+
+        <div class="nav-section-header">
+            🎨 03. Rendering
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="domdiff">
+                <span class="bi bi-diagram-3" aria-hidden="true"></span> DOM Diff Visualizer
+            </NavLink>
+        </div>
+
+        <hr class="nav-divider" />
+
+        <div class="nav-section-header">
+            💾 04. State Management
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="statemanagement">
+                <span class="bi bi-database" aria-hidden="true"></span> State Management
+            </NavLink>
+        </div>
+
+        <hr class="nav-divider" />
+
+        <div class="nav-section-header">
+            📚 Default Examples
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="counter">
+                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Counter
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="weather">
+                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
+            </NavLink>
+        </div>
+    </nav>
+</div>
+

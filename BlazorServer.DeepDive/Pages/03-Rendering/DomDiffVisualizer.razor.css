@@ -1,0 +1,55 @@
+/* Use styles from other demos - create a basic functional stylesheet */
+.diff-visualizer-container { max-width: 1400px; margin: 2rem auto; padding: 0 1rem; }
+.diff-visualizer-container h1 { color: #0066cc; margin-bottom: 1.5rem; font-size: 2.5rem; }
+.explanation-box { background: #f0f7ff; border-left: 4px solid #0066cc; padding: 1.5rem; margin-bottom: 2rem; border-radius: 4px; }
+.explanation-box h3 { margin-top: 0; color: #0066cc; }
+.demo-section, .diff-visualization, .comparison-section, .best-practices-section { background: white; border: 2px solid #e0e0e0; border-radius: 8px; padding: 1.5rem; margin-bottom: 2rem; }
+.scenario-selector { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.btn { padding: 0.75rem 1.5rem; border: none; border-radius: 4px; font-size: 1rem; cursor: pointer; transition: all 0.2s; font-weight: 500; }
+.btn-primary { background: #0066cc; color: white; }
+.btn-outline { background: white; color: #0066cc; border: 2px solid #0066cc; }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+.scenario-box { background: #f8f9fa; border: 2px solid #dee2e6; border-radius: 8px; padding: 1.5rem; }
+.scenario-box.warning { border-color: #ffc107; background: #fff8e1; }
+.scenario-box.success { border-color: #28a745; background: #d4edda; }
+.preview-box { background: white; padding: 1rem; border-radius: 4px; margin: 1rem 0; }
+.rendered-content { min-height: 100px; }
+.list-item { background: #e9ecef; padding: 0.75rem; margin: 0.5rem 0; border-radius: 4px; display: flex; justify-content: space-between; }
+.item-id { color: #666; font-size: 0.9em; }
+.controls { display: flex; gap: 1rem; margin: 1rem 0; flex-wrap: wrap; }
+.btn-success { background: #28a745; color: white; }
+.btn-danger { background: #dc3545; color: white; }
+.btn-warning { background: #ffc107; color: #212529; }
+.btn-info { background: #17a2b8; color: white; }
+.btn-secondary { background: #6c757d; color: white; }
+.warning-box, .success-box { padding: 1rem; border-radius: 4px; margin-top: 1rem; font-weight: 500; }
+.warning-box { background: #fff3cd; border: 1px solid #ffc107; }
+.success-box { background: #d1ecf1; border: 1px solid #17a2b8; }
+.metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.metric-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1.5rem; border-radius: 8px; text-align: center; }
+.metric-card.performance { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+.metric-value { font-size: 2rem; font-weight: bold; margin-bottom: 0.5rem; }
+.metric-label { font-size: 0.9rem; opacity: 0.9; }
+.operations-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.operation-card { background: white; border: 2px solid #e0e0e0; border-radius: 8px; padding: 1rem; }
+.operation-card.add { border-left: 4px solid #28a745; background: #d4edda; }
+.operation-card.remove { border-left: 4px solid #dc3545; background: #f8d7da; }
+.operation-card.update { border-left: 4px solid #ffc107; background: #fff3cd; }
+.op-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-weight: 600; }
+.op-icon { font-size: 1.5rem; }
+.empty-state { text-align: center; color: #999; padding: 3rem; font-style: italic; }
+.concepts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 1rem; }
+.concept { background: white; border: 1px solid #e0e0e0; border-radius: 8px; padding: 1.5rem; }
+.concept h4 { margin-top: 0; color: #0066cc; }
+.concept pre { background: #2d2d30; color: #d4d4d4; padding: 1rem; border-radius: 4px; overflow-x: auto; font-size: 0.85rem; margin-top: 1rem; font-family: 'Consolas', monospace; }
+.comparison-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+.comparison-table th, .comparison-table td { padding: 1rem; text-align: left; border-bottom: 1px solid #dee2e6; }
+.comparison-table thead th { background: #0066cc; color: white; font-weight: 600; }
+.comparison-table .speedup { color: #28a745; font-weight: 600; }
+.practices-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+@media (max-width: 1024px) { .practices-grid { grid-template-columns: 1fr; } }
+.practice { border-radius: 8px; padding: 1.5rem; }
+.practice.good { background: #d4edda; border: 2px solid #28a745; }
+.practice.bad { background: #f8d7da; border: 2px solid #dc3545; }
+.practice h4 { margin-top: 0; }
+.practice pre { background: #2d2d30; color: #d4d4d4; padding: 1rem; border-radius: 4px; overflow-x: auto; font-size: 0.85rem; margin-top: 1rem; font-family: 'Consolas', monospace; }

@@ -1,0 +1,110 @@
+@using BlazorServer.DeepDive.Services
+@using Microsoft.AspNetCore.Components.Web
+@inject AppState AppState
+@implements IDisposable
+@rendermode @(new InteractiveServerRenderMode())
+
+<div class="pattern-demo">
+    <h3>🔐 Scoped Services Pattern</h3>
+    <p>Service lifetime tied to the Blazor Server circuit (user session).</p>
+
+    <div class="demo-section">
+        <h4>Service Lifecycle Information</h4>
+        <div class="lifecycle-info">
+            <div class="info-card">
+                <div class="card-label">Service Type</div>
+                <div class="card-value">Scoped (Circuit-level)</div>
+            </div>
+            <div class="info-card">
+                <div class="card-label">Instance ID</div>
+                <div class="card-value">@AppState.GetHashCode()</div>
+            </div>
+            <div class="info-card">
+                <div class="card-label">Shared Across</div>
+                <div class="card-value">All components in this tab</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h4>Test Service Scope</h4>
+        <p>Open this page in multiple browser tabs to see different service instances:</p>
+        <button class="btn-test" @onclick="IncrementCounter">Increment Counter</button>
+        <div class="counter-display">
+            <span class="counter-label">Current Count:</span>
+            <span class="counter-value">@localCounter</span>
+        </div>
+        <p class="hint">Each tab will have its own counter because each tab creates a new circuit with its own scoped service instance.</p>
+    </div>
+
+    <div class="demo-section">
+        <h4>📊 Service Registration Comparison</h4>
+        <table class="comparison-table">
+            <thead>
+                <tr>
+                    <th>Lifetime</th>
+                    <th>Scope</th>
+                    <th>Use Case</th>
+                    <th>Blazor Server Behavior</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="highlight">
+                    <td><code>Scoped</code></td>
+                    <td>Per Circuit</td>
+                    <td>User session data</td>
+                    <td>✅ One instance per user/tab</td>
+                </tr>
+                <tr>
+                    <td><code>Singleton</code></td>
+                    <td>Application-wide</td>
+                    <td>Shared configuration</td>
+                    <td>⚠️ Shared across ALL users</td>
+                </tr>
+                <tr>
+                    <td><code>Transient</code></td>
+                    <td>Per injection</td>
+                    <td>Stateless operations</td>
+                    <td>New instance each time</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="info-box">
+        <strong>💡 How It Works:</strong>
+        <ul>
+            <li><strong>Registration:</strong> <code>builder.Services.AddScoped&lt;AppState&gt;()</code> in Program.cs</li>
+            <li><strong>Circuit Creation:</strong> New instance when user connects (opens page)</li>
+            <li><strong>Circuit Lifetime:</strong> Instance lives until user closes tab or circuit times out</li>
+            <li><strong>Isolation:</strong> Each user/tab gets completely separate instance</li>
+            <li><strong>Thread Safety:</strong> No need for locking - single-threaded per circuit</li>
+        </ul>
+    </div>
+
+    <div class="warning-box">
+        <strong>⚠️ Important:</strong> In Blazor Server, be careful with <code>Singleton</code> services! 
+        They are shared across ALL users and must be thread-safe. For user-specific data, always use <code>Scoped</code>.
+    </div>
+</div>
+
+@code {
+    private int localCounter = 0;
+
+    private void IncrementCounter()
+    {
+        localCounter++;
+        AppState.NotificationCount = localCounter;
+    }
+
+    protected override void OnInitialized()
+    {
+        AppState.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        AppState.OnChange -= StateHasChanged;
+    }
+}
+

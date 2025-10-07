@@ -1,0 +1,233 @@
+@page "/statemanagement"
+@using Microsoft.AspNetCore.Components.Web
+@using BlazorServer.DeepDive.Services
+@inject AppState AppState
+@implements IDisposable
+@rendermode @(new InteractiveServerRenderMode())
+
+<PageTitle>State Management Deep Dive</PageTitle>
+
+<div class="state-container">
+    <h1>💾 State Management Deep Dive</h1>
+    <p class="subtitle">Understanding state patterns, cascading parameters, and cross-component synchronization in Blazor</p>
+
+    <!-- Current State Overview -->
+    <div class="state-overview">
+        <h2>📊 Current Application State</h2>
+        <div class="state-cards">
+            <div class="state-card">
+                <div class="state-label">User Name</div>
+                <div class="state-value">@AppState.UserName</div>
+            </div>
+            <div class="state-card">
+                <div class="state-label">Notifications</div>
+                <div class="state-value notification-badge">@AppState.NotificationCount</div>
+            </div>
+            <div class="state-card">
+                <div class="state-label">Theme</div>
+                <div class="state-value">@AppState.Theme</div>
+            </div>
+            <div class="state-card">
+                <div class="state-label">State Changes</div>
+                <div class="state-value">@AppState.StateHistory.Count</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Demo Selector -->
+    <div class="demo-selector">
+        <h3>🎮 Select Demo Pattern</h3>
+        <div class="button-group">
+            <button class="@(activeDemo == "service" ? "btn-active" : "")" @onclick='() => activeDemo = "service"'>
+                State Container Service
+            </button>
+            <button class="@(activeDemo == "cascading" ? "btn-active" : "")" @onclick='() => activeDemo = "cascading"'>
+                Cascading Parameters
+            </button>
+            <button class="@(activeDemo == "scoped" ? "btn-active" : "")" @onclick='() => activeDemo = "scoped"'>
+                Scoped Services
+            </button>
+            <button class="@(activeDemo == "sync" ? "btn-active" : "")" @onclick='() => activeDemo = "sync"'>
+                Real-time Sync
+            </button>
+        </div>
+    </div>
+
+    <!-- Demo Content -->
+    <div class="demo-content">
+        @if (activeDemo == "service")
+        {
+            <StateContainerDemo />
+        }
+        else if (activeDemo == "cascading")
+        {
+            <CascadingValue Value="@cascadingData" Name="AppData">
+                <CascadingParameterDemo />
+            </CascadingValue>
+        }
+        else if (activeDemo == "scoped")
+        {
+            <ScopedServiceDemo />
+        }
+        else if (activeDemo == "sync")
+        {
+            <RealTimeSyncDemo />
+        }
+    </div>
+
+    <!-- State History -->
+    <div class="state-history">
+        <h2>📜 State Change History</h2>
+        <div class="history-controls">
+            <button class="btn-small" @onclick="() => AppState.ResetState()">Reset All State</button>
+            <span class="history-count">@AppState.StateHistory.Count changes tracked</span>
+        </div>
+        
+        <div class="history-list">
+            @if (AppState.StateHistory.Count == 0)
+            {
+                <div class="empty-state">No state changes yet. Interact with the demos above!</div>
+            }
+            else
+            {
+                @foreach (var change in AppState.StateHistory.OrderByDescending(c => c.Timestamp).Take(10))
+                {
+                    <div class="history-item">
+                        <div class="history-time">@change.Timestamp.ToString("HH:mm:ss.fff")</div>
+                        <div class="history-property">@change.PropertyName</div>
+                        <div class="history-change">
+                            <span class="old-value">@change.OldValue</span>
+                            <span class="arrow">→</span>
+                            <span class="new-value">@change.NewValue</span>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <!-- Educational Content -->
+    <div class="explanation">
+        <h2>🎓 Understanding State Management in Blazor</h2>
+        
+        <div class="concept-section">
+            <h3>1. State Container Pattern</h3>
+            <p>A service that holds shared state and notifies subscribers when state changes.</p>
+            <div class="code-example">
+                <pre><code>public class AppState
+{
+    private string _userName;
+    public event Action OnChange;
+    
+    public string UserName
+    {
+        get => _userName;
+        set
+        {
+            _userName = value;
+            OnChange?.Invoke(); // Notify subscribers
+        }
+    }
+}</code></pre>
+            </div>
+            <ul>
+                <li><strong>Registration:</strong> <code>builder.Services.AddScoped&lt;AppState&gt;()</code></li>
+                <li><strong>Lifetime:</strong> One instance per circuit in Blazor Server</li>
+                <li><strong>Use Case:</strong> Application-wide state (user info, preferences, cart)</li>
+            </ul>
+        </div>
+
+        <div class="concept-section">
+            <h3>2. Cascading Parameters</h3>
+            <p>Pass values down the component tree without explicit parameters.</p>
+            <div class="code-example">
+                <pre><code>&lt;CascadingValue Value="@@userData" Name="User"&gt;
+    &lt;ChildComponent /&gt;
+&lt;/CascadingValue&gt;
+
+@@code {
+    [CascadingParameter(Name = "User")]
+    public UserData? CurrentUser { get; set; }
+}</code></pre>
+            </div>
+            <ul>
+                <li><strong>Advantage:</strong> Avoid "prop drilling" through intermediate components</li>
+                <li><strong>Performance:</strong> Re-renders all descendants when value changes</li>
+                <li><strong>Use Case:</strong> Theme, authentication, localization</li>
+            </ul>
+        </div>
+
+        <div class="concept-section">
+            <h3>3. Scoped Services</h3>
+            <p>Services with circuit-scoped lifetime in Blazor Server.</p>
+            <div class="code-example">
+                <pre><code>// Program.cs
+builder.Services.AddScoped&lt;CartService&gt;();
+
+// Component
+@@inject CartService Cart
+
+@@code {
+    protected override void OnInitialized()
+    {
+        Cart.OnItemAdded += StateHasChanged;
+    }
+}</code></pre>
+            </div>
+            <ul>
+                <li><strong>Lifetime:</strong> Same as SignalR circuit (user session)</li>
+                <li><strong>Isolation:</strong> Each user gets their own instance</li>
+                <li><strong>Use Case:</strong> User-specific data, shopping carts, preferences</li>
+            </ul>
+        </div>
+
+        <div class="concept-section">
+            <h3>4. Real-time Synchronization</h3>
+            <p>Keep multiple components in sync using events and <code>StateHasChanged()</code>.</p>
+            <div class="code-example">
+                <pre><code>protected override void OnInitialized()
+{
+    AppState.OnChange += StateHasChanged;
+}
+
+public void Dispose()
+{
+    AppState.OnChange -= StateHasChanged; // Prevent memory leaks!
+}</code></pre>
+            </div>
+            <ul>
+                <li><strong>Event Pattern:</strong> Subscribe to state change events</li>
+                <li><strong>Critical:</strong> Always unsubscribe in <code>Dispose()</code></li>
+                <li><strong>Performance:</strong> Only affected components re-render</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string activeDemo = "service";
+    private CascadingData cascadingData = new CascadingData
+    {
+        Title = "Cascading Data Example",
+        Items = new List<string> { "Item 1", "Item 2", "Item 3" }
+    };
+
+    protected override void OnInitialized()
+    {
+        // Subscribe to state changes
+        AppState.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        // Unsubscribe to prevent memory leaks
+        AppState.OnChange -= StateHasChanged;
+    }
+
+    public class CascadingData
+    {
+        public string Title { get; set; } = "";
+        public List<string> Items { get; set; } = new();
+    }
+}
+

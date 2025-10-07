@@ -1,0 +1,46 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BlazorServer.DeepDive", "BlazorServer.DeepDive\BlazorServer.DeepDive.csproj", "{1016F065-FAB1-4DB3-8A2A-9000FAE0028A}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "BlazorWasm.DeepDive", "BlazorWasm.DeepDive", "{A060D1E7-CCCC-40FF-8181-8C6776F53C9C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BlazorWasm.DeepDive", "BlazorWasm.DeepDive\BlazorWasm.DeepDive\BlazorWasm.DeepDive.csproj", "{ED96A455-A69F-4815-B2D1-B0B0B5B71071}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BlazorWasm.DeepDive.Client", "BlazorWasm.DeepDive\BlazorWasm.DeepDive.Client\BlazorWasm.DeepDive.Client.csproj", "{DAA9E7F0-580F-460A-975D-E0F03A5CBAA5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Shared.DeepDive", "Shared.DeepDive\Shared.DeepDive.csproj", "{CDD89C76-4F1F-4A20-9C2F-EBA683BC0A7C}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{1016F065-FAB1-4DB3-8A2A-9000FAE0028A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1016F065-FAB1-4DB3-8A2A-9000FAE0028A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1016F065-FAB1-4DB3-8A2A-9000FAE0028A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1016F065-FAB1-4DB3-8A2A-9000FAE0028A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{ED96A455-A69F-4815-B2D1-B0B0B5B71071}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{ED96A455-A69F-4815-B2D1-B0B0B5B71071}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{ED96A455-A69F-4815-B2D1-B0B0B5B71071}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ED96A455-A69F-4815-B2D1-B0B0B5B71071}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DAA9E7F0-580F-460A-975D-E0F03A5CBAA5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DAA9E7F0-580F-460A-975D-E0F03A5CBAA5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DAA9E7F0-580F-460A-975D-E0F03A5CBAA5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DAA9E7F0-580F-460A-975D-E0F03A5CBAA5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CDD89C76-4F1F-4A20-9C2F-EBA683BC0A7C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CDD89C76-4F1F-4A20-9C2F-EBA683BC0A7C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CDD89C76-4F1F-4A20-9C2F-EBA683BC0A7C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CDD89C76-4F1F-4A20-9C2F-EBA683BC0A7C}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{ED96A455-A69F-4815-B2D1-B0B0B5B71071} = {A060D1E7-CCCC-40FF-8181-8C6776F53C9C}
+		{DAA9E7F0-580F-460A-975D-E0F03A5CBAA5} = {A060D1E7-CCCC-40FF-8181-8C6776F53C9C}
+	EndGlobalSection
+EndGlobal

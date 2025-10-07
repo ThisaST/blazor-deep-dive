@@ -1,0 +1,135 @@
+.pattern-demo {
+    background: white;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 2rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.pattern-demo h3 {
+    color: #6366f1;
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.pattern-demo > p {
+    color: #64748b;
+    margin-bottom: 1.5rem;
+}
+
+.demo-section {
+    margin-bottom: 2rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.demo-section:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+.demo-section h4 {
+    color: #1e293b;
+    margin-bottom: 1rem;
+}
+
+.control-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.control-item button {
+    width: 100%;
+    padding: 1rem;
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.control-item button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+}
+
+.sync-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+}
+
+.code-example {
+    margin: 1rem 0;
+}
+
+.code-example pre {
+    background: #1e293b;
+    color: #e2e8f0;
+    padding: 1.5rem;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-family: 'Courier New', monospace;
+    line-height: 1.6;
+}
+
+.code-example code {
+    font-size: 0.9rem;
+}
+
+.info-box, .warning-box, .performance-tip {
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-top: 1.5rem;
+}
+
+.info-box {
+    background: #eff6ff;
+    border-left: 4px solid #3b82f6;
+}
+
+.info-box strong {
+    color: #1e40af;
+}
+
+.warning-box {
+    background: #fef2f2;
+    border-left: 4px solid #ef4444;
+}
+
+.warning-box strong {
+    color: #991b1b;
+}
+
+.performance-tip {
+    background: #f0fdf4;
+    border-left: 4px solid #10b981;
+}
+
+.performance-tip strong {
+    color: #065f46;
+}
+
+.info-box ul, .warning-box ul, .performance-tip ul {
+    margin-top: 0.5rem;
+    padding-left: 1.5rem;
+}
+
+.info-box li, .warning-box li, .performance-tip li {
+    margin-bottom: 0.5rem;
+    color: #475569;
+}
+
+.info-box code {
+    background: #f1f5f9;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    color: #6366f1;
+    font-family: 'Courier New', monospace;
+}
+

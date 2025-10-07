@@ -1,0 +1,445 @@
+@page "/domdiff"
+@using Microsoft.AspNetCore.Components.Web
+@rendermode @(new InteractiveServerRenderMode())
+
+<PageTitle>DOM Diff Visualizer</PageTitle>
+
+<div class="diff-visualizer-container">
+    <h1>🔍 DOM Diff Visualizer</h1>
+    
+    <div class="explanation-box">
+        <h3>What You'll Learn</h3>
+        <p>
+            Blazor's <strong>diff algorithm</strong> compares the previous and current render trees to calculate
+            the minimum set of DOM operations needed. This demo shows you the algorithm in action, highlighting
+            exactly what changed and why the <code>@@key</code> directive matters for performance.
+        </p>
+    </div>
+
+    <div class="demo-section">
+        <h3>🎯 Interactive Diff Demo</h3>
+        
+        <div class="scenario-selector">
+            <button class="btn @(selectedScenario == 1 ? "btn-primary" : "btn-outline")" @onclick="@(() => SelectScenario(1))">
+                1. Simple Text Change
+            </button>
+            <button class="btn @(selectedScenario == 2 ? "btn-primary" : "btn-outline")" @onclick="@(() => SelectScenario(2))">
+                2. Add/Remove Elements
+            </button>
+            <button class="btn @(selectedScenario == 3 ? "btn-primary" : "btn-outline")" @onclick="@(() => SelectScenario(3))">
+                3. List Without @@key
+            </button>
+            <button class="btn @(selectedScenario == 4 ? "btn-primary" : "btn-outline")" @onclick="@(() => SelectScenario(4))">
+                4. List With @@key ⚡
+            </button>
+        </div>
+
+        <div class="scenario-content">
+            @* Scenario 1: Simple Text Change *@
+            @if (selectedScenario == 1)
+            {
+                <div class="scenario-box">
+                    <h4>Scenario 1: Simple Text Change</h4>
+                    <p>Watch what happens when only the text content changes. Blazor only updates the text node!</p>
+                    
+                    <div class="demo-area">
+                        <div class="preview-box">
+                            <h5>Current Render:</h5>
+                            <div class="rendered-content">
+                                <div class="sample-element">
+                                    <p>@scenario1Text</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="controls">
+                            <button class="btn btn-primary" @onclick="Scenario1_ChangeText">Change Text</button>
+                            <button class="btn btn-secondary" @onclick="Scenario1_Reset">Reset</button>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @* Scenario 2: Add/Remove Elements *@
+            @if (selectedScenario == 2)
+            {
+                <div class="scenario-box">
+                    <h4>Scenario 2: Add/Remove Elements</h4>
+                    <p>See how Blazor handles adding and removing elements.</p>
+                    
+                    <div class="demo-area">
+                        <div class="preview-box">
+                            <h5>Current Render:</h5>
+                            <div class="rendered-content">
+                                @foreach (var item in scenario2Items)
+                                {
+                                    <div class="list-item">@item</div>
+                                }
+                            </div>
+                        </div>
+                        
+                        <div class="controls">
+                            <button class="btn btn-success" @onclick="Scenario2_AddItem">➕ Add Item</button>
+                            <button class="btn btn-danger" @onclick="Scenario2_RemoveItem" disabled="@(!scenario2Items.Any())">➖ Remove Item</button>
+                            <button class="btn btn-secondary" @onclick="Scenario2_Reset">Reset</button>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @* Scenario 3: List Without @@key *@
+            @if (selectedScenario == 3)
+            {
+                <div class="scenario-box warning">
+                    <h4>Scenario 3: List Without @@key ⚠️</h4>
+                    <p><strong>Problem:</strong> Without @@key, Blazor matches elements by position.</p>
+                    
+                    <div class="demo-area">
+                        <div class="preview-box">
+                            <h5>Current Render:</h5>
+                            <div class="rendered-content">
+                                @foreach (var item in scenario3Items)
+                                {
+                                    <div class="list-item">
+                                        <span class="item-name">@item.Name</span>
+                                        <span class="item-id">ID: @item.Id</span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        
+                        <div class="controls">
+                            <button class="btn btn-warning" @onclick="Scenario3_InsertBeginning">Insert at Beginning</button>
+                            <button class="btn btn-info" @onclick="Scenario3_InsertEnd">Insert at End</button>
+                            <button class="btn btn-danger" @onclick="Scenario3_RemoveFirst" disabled="@(!scenario3Items.Any())">Remove First</button>
+                            <button class="btn btn-secondary" @onclick="Scenario3_Reset">Reset</button>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @* Scenario 4: List With @@key *@
+            @if (selectedScenario == 4)
+            {
+                <div class="scenario-box success">
+                    <h4>Scenario 4: List With @@key ⚡</h4>
+                    <p><strong>Solution:</strong> With @@key, Blazor tracks elements by identity!</p>
+                    
+                    <div class="demo-area">
+                        <div class="preview-box">
+                            <h5>Current Render:</h5>
+                            <div class="rendered-content">
+                                @foreach (var item in scenario4Items)
+                                {
+                                    <div class="list-item" @key="item.Id">
+                                        <span class="item-name">@item.Name</span>
+                                        <span class="item-id">ID: @item.Id</span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        
+                        <div class="controls">
+                            <button class="btn btn-success" @onclick="Scenario4_InsertBeginning">Insert at Beginning</button>
+                            <button class="btn btn-info" @onclick="Scenario4_InsertEnd">Insert at End</button>
+                            <button class="btn btn-danger" @onclick="Scenario4_RemoveFirst" disabled="@(!scenario4Items.Any())">Remove First</button>
+                            <button class="btn btn-secondary" @onclick="Scenario4_Reset">Reset</button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="diff-visualization">
+        <h3>📊 Diff Analysis</h3>
+        
+        <div class="metrics-row">
+            <div class="metric-card">
+                <div class="metric-value">@diffOperations.Count</div>
+                <div class="metric-label">DOM Operations</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value">@addedElements</div>
+                <div class="metric-label">Added</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value">@removedElements</div>
+                <div class="metric-label">Removed</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value">@updatedElements</div>
+                <div class="metric-label">Updated</div>
+            </div>
+            <div class="metric-card performance">
+                <div class="metric-value">@diffTime ms</div>
+                <div class="metric-label">Diff Time</div>
+            </div>
+        </div>
+
+        <div class="operations-list">
+            <h4>🔧 DOM Operations</h4>
+            @if (diffOperations.Any())
+            {
+                <div class="operations-grid">
+                    @foreach (var op in diffOperations)
+                    {
+                        <div class="operation-card @op.Type.ToLower()">
+                            <div class="op-header">
+                                <span class="op-icon">@GetOperationIcon(op.Type)</span>
+                                <span class="op-type">@op.Type</span>
+                            </div>
+                            <div class="op-details">@op.Description</div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <p>👆 Select a scenario and trigger a change to see diff operations</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private int selectedScenario = 1;
+    private List<DiffOperation> diffOperations = new();
+    private int addedElements = 0;
+    private int removedElements = 0;
+    private int updatedElements = 0;
+    private double diffTime = 0;
+
+    // Scenario 1 state
+    private string scenario1Text = "Hello World";
+    private readonly string[] scenario1Texts = { "Hello World", "Blazor is awesome!", "DOM diffing rocks!", "Learning deep dive" };
+    private int scenario1Index = 0;
+
+    // Scenario 2 state
+    private List<string> scenario2Items = new() { "Item 1", "Item 2", "Item 3" };
+    private int scenario2NextNumber = 4;
+
+    // Scenario 3 state
+    private List<ListItem> scenario3Items = new();
+    private int scenario3NextId = 4;
+
+    // Scenario 4 state
+    private List<ListItem> scenario4Items = new();
+    private int scenario4NextId = 4;
+
+    protected override void OnInitialized()
+    {
+        Scenario3_Reset();
+        Scenario4_Reset();
+    }
+
+    private void SelectScenario(int scenario)
+    {
+        selectedScenario = scenario;
+        diffOperations.Clear();
+        addedElements = 0;
+        removedElements = 0;
+        updatedElements = 0;
+        diffTime = 0;
+    }
+
+    // Scenario 1 methods
+    private void Scenario1_ChangeText()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        scenario1Index = (scenario1Index + 1) % scenario1Texts.Length;
+        scenario1Text = scenario1Texts[scenario1Index];
+        sw.Stop();
+        
+        RecordDiff(new List<DiffOperation>
+        {
+            new() { Type = "Update", Description = $"Update text content: \"{scenario1Text}\"" }
+        }, sw.Elapsed.TotalMilliseconds);
+    }
+
+    private void Scenario1_Reset()
+    {
+        scenario1Index = 0;
+        scenario1Text = scenario1Texts[0];
+    }
+
+    // Scenario 2 methods
+    private void Scenario2_AddItem()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var newItem = $"Item {scenario2NextNumber++}";
+        scenario2Items.Add(newItem);
+        sw.Stop();
+        
+        RecordDiff(new List<DiffOperation>
+        {
+            new() { Type = "Add", Description = $"Add element: \"{newItem}\"" }
+        }, sw.Elapsed.TotalMilliseconds);
+    }
+
+    private void Scenario2_RemoveItem()
+    {
+        if (!scenario2Items.Any()) return;
+        
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var removed = scenario2Items.Last();
+        scenario2Items.RemoveAt(scenario2Items.Count - 1);
+        sw.Stop();
+        
+        RecordDiff(new List<DiffOperation>
+        {
+            new() { Type = "Remove", Description = $"Remove element: \"{removed}\"" }
+        }, sw.Elapsed.TotalMilliseconds);
+    }
+
+    private void Scenario2_Reset()
+    {
+        scenario2Items = new List<string> { "Item 1", "Item 2", "Item 3" };
+        scenario2NextNumber = 4;
+    }
+
+    // Scenario 3 methods (without @key)
+    private void Scenario3_InsertBeginning()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var newItem = new ListItem { Id = scenario3NextId++, Name = $"Person {scenario3NextId - 1}" };
+        scenario3Items.Insert(0, newItem);
+        sw.Stop();
+        
+        var operations = new List<DiffOperation>();
+        for (int i = 0; i < scenario3Items.Count - 1; i++)
+        {
+            operations.Add(new DiffOperation { Type = "Update", Description = $"Update position {i} (expensive!)" });
+        }
+        operations.Add(new DiffOperation { Type = "Add", Description = "Add element at end position" });
+        
+        RecordDiff(operations, sw.Elapsed.TotalMilliseconds);
+    }
+
+    private void Scenario3_InsertEnd()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var newItem = new ListItem { Id = scenario3NextId++, Name = $"Person {scenario3NextId - 1}" };
+        scenario3Items.Add(newItem);
+        sw.Stop();
+        
+        RecordDiff(new List<DiffOperation>
+        {
+            new() { Type = "Add", Description = "Add element at end (efficient)" }
+        }, sw.Elapsed.TotalMilliseconds);
+    }
+
+    private void Scenario3_RemoveFirst()
+    {
+        if (!scenario3Items.Any()) return;
+        
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        scenario3Items.RemoveAt(0);
+        sw.Stop();
+        
+        var operations = new List<DiffOperation>();
+        for (int i = 0; i < scenario3Items.Count; i++)
+        {
+            operations.Add(new DiffOperation { Type = "Update", Description = $"Update position {i} (shifted)" });
+        }
+        operations.Add(new DiffOperation { Type = "Remove", Description = "Remove last element" });
+        
+        RecordDiff(operations, sw.Elapsed.TotalMilliseconds);
+    }
+
+    private void Scenario3_Reset()
+    {
+        scenario3Items = new List<ListItem>
+        {
+            new() { Id = 1, Name = "Alice" },
+            new() { Id = 2, Name = "Bob" },
+            new() { Id = 3, Name = "Charlie" }
+        };
+        scenario3NextId = 4;
+    }
+
+    // Scenario 4 methods (with @key)
+    private void Scenario4_InsertBeginning()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var newItem = new ListItem { Id = scenario4NextId++, Name = $"Person {scenario4NextId - 1}" };
+        scenario4Items.Insert(0, newItem);
+        sw.Stop();
+        
+        RecordDiff(new List<DiffOperation>
+        {
+            new() { Type = "Add", Description = $"Add element with key={newItem.Id} (efficient!)" }
+        }, sw.Elapsed.TotalMilliseconds);
+    }
+
+    private void Scenario4_InsertEnd()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var newItem = new ListItem { Id = scenario4NextId++, Name = $"Person {scenario4NextId - 1}" };
+        scenario4Items.Add(newItem);
+        sw.Stop();
+        
+        RecordDiff(new List<DiffOperation>
+        {
+            new() { Type = "Add", Description = $"Add element with key={newItem.Id}" }
+        }, sw.Elapsed.TotalMilliseconds);
+    }
+
+    private void Scenario4_RemoveFirst()
+    {
+        if (!scenario4Items.Any()) return;
+        
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var removed = scenario4Items.First();
+        scenario4Items.RemoveAt(0);
+        sw.Stop();
+        
+        RecordDiff(new List<DiffOperation>
+        {
+            new() { Type = "Remove", Description = $"Remove element with key={removed.Id} (efficient!)" }
+        }, sw.Elapsed.TotalMilliseconds);
+    }
+
+    private void Scenario4_Reset()
+    {
+        scenario4Items = new List<ListItem>
+        {
+            new() { Id = 1, Name = "Alice" },
+            new() { Id = 2, Name = "Bob" },
+            new() { Id = 3, Name = "Charlie" }
+        };
+        scenario4NextId = 4;
+    }
+
+    private void RecordDiff(List<DiffOperation> operations, double timeMs)
+    {
+        diffOperations = operations;
+        addedElements = operations.Count(o => o.Type == "Add");
+        removedElements = operations.Count(o => o.Type == "Remove");
+        updatedElements = operations.Count(o => o.Type == "Update");
+        diffTime = Math.Round(timeMs, 2);
+    }
+
+    private string GetOperationIcon(string type) => type switch
+    {
+        "Add" => "➕",
+        "Remove" => "➖",
+        "Update" => "🔄",
+        "Move" => "↔️",
+        _ => "❓"
+    };
+
+    private class ListItem
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+    }
+
+    private class DiffOperation
+    {
+        public string Type { get; set; } = "";
+        public string Description { get; set; } = "";
+    }
+}

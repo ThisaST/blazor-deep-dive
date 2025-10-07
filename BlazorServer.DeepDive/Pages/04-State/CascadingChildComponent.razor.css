@@ -1,0 +1,48 @@
+.child-component {
+    background: #fef3c7;
+    border: 2px dashed #fbbf24;
+    padding: 1.5rem;
+    border-radius: 8px;
+}
+
+.child-component h5 {
+    color: #92400e;
+    margin-bottom: 1rem;
+}
+
+.child-data {
+    background: white;
+    padding: 1rem;
+    border-radius: 6px;
+}
+
+.data-display {
+    margin-bottom: 0.75rem;
+    color: #475569;
+}
+
+.data-display ul {
+    margin-top: 0.5rem;
+    padding-left: 1.5rem;
+}
+
+.data-display li {
+    color: #64748b;
+}
+
+.render-info {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #fbbf24;
+    color: #92400e;
+    font-size: 0.9rem;
+}
+
+.warning {
+    color: #dc2626;
+    font-weight: 600;
+    padding: 1rem;
+    background: #fee2e2;
+    border-radius: 6px;
+}
+
