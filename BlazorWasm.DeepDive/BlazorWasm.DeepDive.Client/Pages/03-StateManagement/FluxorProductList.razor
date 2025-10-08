@@ -1,0 +1,72 @@
+@using BlazorWasm.DeepDive.Client.Models
+@using BlazorWasm.DeepDive.Client.Store
+@using Fluxor
+@inject IState<ShoppingState> State
+@inject IDispatcher Dispatcher
+@inherits Fluxor.Blazor.Web.Components.FluxorComponent
+
+<div class="product-list-section">
+    <h3>📦 Products (Fluxor Redux)</h3>
+    <div class="products-grid">
+        @foreach (var product in State.Value.AppState.Products)
+        {
+            <div class="product-card">
+                <div class="product-header">
+                    <h4>@product.Name</h4>
+                    <span class="product-category">@product.Category</span>
+                </div>
+                <p class="product-description">@product.Description</p>
+                <div class="product-footer">
+                    <span class="product-price">$@product.Price.ToString("F2")</span>
+                    <button class="btn-add-to-cart" 
+                            @onclick="() => AddToCart(product)" 
+                            disabled="@State.Value.AppState.IsLoading">
+                        @if (State.Value.AppState.IsLoading)
+                        {
+                            <span>Adding...</span>
+                        }
+                        else
+                        {
+                            <span>Add to Cart</span>
+                        }
+                    </button>
+                </div>
+                <div class="stock-info">
+                    Stock: @product.StockQuantity units
+                    
+                    @{
+                        var cartItem = State.Value.AppState.Cart.Items.FirstOrDefault(item => item.Product.Id == product.Id);
+                        if (cartItem != null)
+                        {
+                            <span class="in-cart">(@cartItem.Quantity in cart)</span>
+                        }
+                    }
+                </div>
+            </div>
+        }
+    </div>
+    
+    <div class="fluxor-info">
+        <p><strong>Data Flow:</strong> Action → Dispatcher → Reducer → New State → UI Update</p>
+        <p><strong>Store Initialized:</strong> @State.Value.IsInitialized</p>
+        <p><strong>Immutable State:</strong> Every action creates new state objects</p>
+    </div>
+</div>
+
+@code {
+    private void AddToCart(Product product)
+    {
+        // Dispatch action to add product to cart
+        Dispatcher.Dispatch(new SetLoadingAction(true));
+        
+        // Simulate async operation
+        Task.Delay(100).ContinueWith(_ =>
+        {
+            Dispatcher.Dispatch(new AddToCartAction(product));
+            Dispatcher.Dispatch(new SetLoadingAction(false));
+            Dispatcher.Dispatch(new UpdateShippingAction());
+        });
+        
+        Console.WriteLine($"🔄 Fluxor Action: AddToCartAction dispatched for {product.Name}");
+    }
+}

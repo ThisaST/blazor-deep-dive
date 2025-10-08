@@ -1,0 +1,63 @@
+@using BlazorWasm.DeepDive.Client.Models
+@using BlazorWasm.DeepDive.Client.Services
+@inject ShoppingCartService CartService
+
+<div class="product-list-section">
+    <h3>📦 Products (Dependency Injection)</h3>
+    <div class="products-grid">
+        @foreach (var product in CartService.State.Products)
+        {
+            <div class="product-card">
+                <div class="product-header">
+                    <h4>@product.Name</h4>
+                    <span class="product-category">@product.Category</span>
+                </div>
+                <p class="product-description">@product.Description</p>
+                <div class="product-footer">
+                    <span class="product-price">$@product.Price.ToString("F2")</span>
+                    <button class="btn-add-to-cart" 
+                            @onclick="() => CartService.AddToCart(product)" 
+                            disabled="@CartService.State.IsLoading">
+                        @if (CartService.State.IsLoading)
+                        {
+                            <span>Adding...</span>
+                        }
+                        else
+                        {
+                            <span>Add to Cart</span>
+                        }
+                    </button>
+                </div>
+                <div class="stock-info">
+                    Stock: @product.StockQuantity units
+                    
+                    @{
+                        var cartItem = CartService.GetCartItem(product.Id);
+                        if (cartItem != null)
+                        {
+                            <span class="in-cart">(@cartItem.Quantity in cart)</span>
+                        }
+                    }
+                </div>
+            </div>
+        }
+    </div>
+    
+    <div class="di-info">
+        <p><strong>Data Flow:</strong> Service Injection → State Updates → Event Notifications</p>
+        <p><strong>Service Instance:</strong> @CartService.GetHashCode()</p>
+    </div>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        // Subscribe to service events for reactive updates
+        CartService.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        CartService.OnChange -= StateHasChanged;
+    }
+}

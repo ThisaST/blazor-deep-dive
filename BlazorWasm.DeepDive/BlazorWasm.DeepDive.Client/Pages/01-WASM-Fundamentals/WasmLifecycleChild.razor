@@ -1,0 +1,88 @@
+@using Microsoft.AspNetCore.Components.Web
+@using System.Diagnostics
+@rendermode InteractiveWebAssembly
+
+<div class="wasm-child-component">
+    <div class="child-header">
+        <span class="child-icon">🔷</span>
+        <span class="child-title">@ChildId</span>
+        <span class="child-status">WASM</span>
+    </div>
+    
+    <div class="child-metrics">
+        <div class="metric">
+            <span class="metric-label">Renders:</span>
+            <span class="metric-value">@renderCount</span>
+        </div>
+        <div class="metric">
+            <span class="metric-label">Events:</span>
+            <span class="metric-value">@eventCount</span>
+        </div>
+        <div class="metric">
+            <span class="metric-label">Last Render:</span>
+            <span class="metric-value">@lastRenderTime</span>
+        </div>
+    </div>
+    
+    <div class="child-controls">
+        <button class="btn-child" @onclick="IncrementCounter">
+            Click Me (@clickCount)
+        </button>
+        <button class="btn-child-danger" @onclick="TriggerError">
+            Test Error
+        </button>
+    </div>
+    
+    <div class="child-info">
+        <small>Instantaneous updates - no server communication!</small>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string ChildId { get; set; } = "";
+    [Parameter] public EventCallback<string> OnLifecycleEvent { get; set; }
+    
+    private int renderCount = 0;
+    private int eventCount = 0;
+    private int clickCount = 0;
+    private string lastRenderTime = "";
+
+    protected override void OnInitialized()
+    {
+        lastRenderTime = DateTime.Now.ToString("HH:mm:ss.fff");
+        eventCount++;
+        
+        // Log locally but don't call parent EventCallback to avoid serialization issues
+        Console.WriteLine($"{ChildId}: Initialized in WASM runtime");
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        renderCount++;
+        lastRenderTime = DateTime.Now.ToString("HH:mm:ss.fff");
+        
+        // Don't call EventCallback from OnAfterRender to prevent infinite loops
+        // Just track the render count locally
+    }
+
+    private void IncrementCounter()
+    {
+        var sw = Stopwatch.StartNew();
+        
+        clickCount++;
+        eventCount++;
+        
+        sw.Stop();
+        
+        OnLifecycleEvent.InvokeAsync($"{ChildId}: Button clicked - instant response ({sw.Elapsed.TotalMilliseconds:F2}ms)");
+    }
+
+    private void TriggerError()
+    {
+        eventCount++;
+        OnLifecycleEvent.InvokeAsync($"{ChildId}: Error handled locally in WASM - no server impact");
+        
+        // Simulate a recoverable error
+        Console.WriteLine($"[{ChildId}] Simulated error - handled gracefully in WASM");
+    }
+}

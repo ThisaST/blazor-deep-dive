@@ -1,0 +1,65 @@
+@using BlazorWasm.DeepDive.Client.Models
+
+<div class="cart-display-section">
+    <h3>🛒 Shopping Cart (Cascading Parameters)</h3>
+    
+    @if (!cart.Items.Any())
+    {
+        <div class="empty-cart">
+            <p>Your cart is empty</p>
+            <p><em>Add some products to see cascading parameters in action!</em></p>
+        </div>
+    }
+    else
+    {
+        <div class="cart-items">
+            @foreach (var item in cart.Items)
+            {
+                <div class="cart-item">
+                    <div class="item-info">
+                        <span class="item-name">@item.Product.Name</span>
+                        <span class="item-category">(@item.Product.Category)</span>
+                    </div>
+                    <div class="item-quantity">
+                        Qty: @item.Quantity
+                    </div>
+                    <div class="item-price">
+                        $@item.Subtotal.ToString("F2")
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="cart-summary">
+            <div class="summary-row">
+                <span>Subtotal:</span>
+                <span>$@cart.Total.ToString("F2")</span>
+            </div>
+            <div class="summary-row">
+                <span>Tax (8%):</span>
+                <span>$@cart.Tax.ToString("F2")</span>
+            </div>
+            <div class="summary-row">
+                <span>Shipping:</span>
+                <span>$@cart.ShippingCost.ToString("F2")</span>
+            </div>
+            <div class="summary-row total-row">
+                <span><strong>Total:</strong></span>
+                <span><strong>$@cart.GrandTotal.ToString("F2")</strong></span>
+            </div>
+        </div>
+
+        <div class="cart-info">
+            <p><strong>Data Flow:</strong> Parent → CascadingValue → This Component</p>
+            <p><strong>Last Updated:</strong> @cart.LastUpdated.ToString("HH:mm:ss")</p>
+            @if (!string.IsNullOrEmpty(cart.CustomerName))
+            {
+                <p><strong>Customer:</strong> @cart.CustomerName</p>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter] public ShoppingCart cart { get; set; } = new();
+}

@@ -1,0 +1,39 @@
+@using BlazorWasm.DeepDive.Client.Models
+
+<div class="product-list-section">
+    <h3>📦 Products (Cascading Parameters)</h3>
+    <div class="products-grid">
+        @foreach (var product in products)
+        {
+            <div class="product-card">
+                <div class="product-header">
+                    <h4>@product.Name</h4>
+                    <span class="product-category">@product.Category</span>
+                </div>
+                <p class="product-description">@product.Description</p>
+                <div class="product-footer">
+                    <span class="product-price">$@product.Price.ToString("F2")</span>
+                    <button class="btn-add-to-cart" @onclick="() => OnAddToCart.InvokeAsync(product)">
+                        Add to Cart
+                    </button>
+                </div>
+                <div class="stock-info">
+                    Stock: @product.StockQuantity units
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback<Product> OnAddToCart { get; set; }
+
+    private readonly List<Product> products = new()
+    {
+        new() { Id = 1, Name = "Blazor WebAssembly Book", Price = 49.99m, Category = "Books", StockQuantity = 15, Description = "Learn WASM development" },
+        new() { Id = 2, Name = ".NET 8 Course", Price = 99.99m, Category = "Courses", StockQuantity = 100, Description = "Complete .NET training" },
+        new() { Id = 3, Name = "Developer T-Shirt", Price = 24.99m, Category = "Apparel", StockQuantity = 50, Description = "Comfortable coding gear" },
+        new() { Id = 4, Name = "Programming Mug", Price = 14.99m, Category = "Accessories", StockQuantity = 30, Description = "Coffee-powered coding" },
+        new() { Id = 5, Name = "Mechanical Keyboard", Price = 129.99m, Category = "Hardware", StockQuantity = 8, Description = "Premium typing experience" }
+    };
+}

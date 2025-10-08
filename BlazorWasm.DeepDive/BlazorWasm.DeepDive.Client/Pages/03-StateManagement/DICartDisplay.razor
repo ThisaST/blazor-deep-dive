@@ -1,0 +1,125 @@
+@using BlazorWasm.DeepDive.Client.Models
+@using BlazorWasm.DeepDive.Client.Services
+@inject ShoppingCartService CartService
+@implements IDisposable
+
+<div class="cart-display-section">
+    <h3>🛒 Shopping Cart (Dependency Injection)</h3>
+    
+    @if (!CartService.State.Cart.Items.Any())
+    {
+        <div class="empty-cart">
+            <p>Your cart is empty</p>
+            <p><em>Add some products to see DI reactive updates!</em></p>
+        </div>
+    }
+    else
+    {
+        <div class="cart-items">
+            @foreach (var item in CartService.State.Cart.Items)
+            {
+                <div class="cart-item">
+                    <div class="item-info">
+                        <span class="item-name">@item.Product.Name</span>
+                        <span class="item-category">(@item.Product.Category)</span>
+                    </div>
+                    <div class="item-controls">
+                        <button class="btn-quantity" @onclick="() => CartService.RemoveFromCart(item.Product.Id)">
+                            -
+                        </button>
+                        <span class="item-quantity">@item.Quantity</span>
+                        <button class="btn-quantity" @onclick="() => CartService.AddToCart(item.Product)">
+                            +
+                        </button>
+                    </div>
+                    <div class="item-price">
+                        $@item.Subtotal.ToString("F2")
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="cart-actions">
+            <button class="btn-update-shipping" @onclick="() => CartService.UpdateShipping()">
+                Update Shipping
+            </button>
+            <div class="customer-input">
+                <label>Customer Name:</label>
+                <input @bind="customerName" @onblur="UpdateCustomerName" placeholder="Enter name..." />
+            </div>
+        </div>
+
+        <div class="cart-summary">
+            <div class="summary-row">
+                <span>Subtotal:</span>
+                <span>$@CartService.State.Cart.Total.ToString("F2")</span>
+            </div>
+            <div class="summary-row">
+                <span>Tax (8%):</span>
+                <span>$@CartService.State.Cart.Tax.ToString("F2")</span>
+            </div>
+            <div class="summary-row">
+                <span>Shipping:</span>
+                <span>$@CartService.State.Cart.ShippingCost.ToString("F2")</span>
+            </div>
+            <div class="summary-row total-row">
+                <span><strong>Total:</strong></span>
+                <span><strong>$@CartService.State.Cart.GrandTotal.ToString("F2")</strong></span>
+            </div>
+        </div>
+
+        <div class="cart-info">
+            <p><strong>Data Flow:</strong> Service State → Events → Component Updates</p>
+            <p><strong>Last Updated:</strong> @CartService.State.Cart.LastUpdated.ToString("HH:mm:ss")</p>
+            <p><strong>Last Action:</strong> @CartService.State.LastAction.ToString("HH:mm:ss.fff")</p>
+            @if (!string.IsNullOrEmpty(CartService.State.Cart.CustomerName))
+            {
+                <p><strong>Customer:</strong> @CartService.State.Cart.CustomerName</p>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private string customerName = "";
+
+    protected override void OnInitialized()
+    {
+        // Subscribe to all service events
+        CartService.OnChange += StateHasChanged;
+        CartService.OnItemAdded += OnItemAdded;
+        CartService.OnItemRemoved += OnItemRemoved;
+        CartService.OnTotalChanged += OnTotalChanged;
+    }
+
+    private void UpdateCustomerName()
+    {
+        if (!string.IsNullOrWhiteSpace(customerName))
+        {
+            CartService.UpdateCustomer(customerName);
+        }
+    }
+
+    private void OnItemAdded(string message)
+    {
+        Console.WriteLine($"✅ DI Event: {message}");
+    }
+
+    private void OnItemRemoved(string message)
+    {
+        Console.WriteLine($"❌ DI Event: {message}");
+    }
+
+    private void OnTotalChanged(decimal newTotal)
+    {
+        Console.WriteLine($"💰 DI Event: Total changed to ${newTotal:F2}");
+    }
+
+    public void Dispose()
+    {
+        CartService.OnChange -= StateHasChanged;
+        CartService.OnItemAdded -= OnItemAdded;
+        CartService.OnItemRemoved -= OnItemRemoved;
+        CartService.OnTotalChanged -= OnTotalChanged;
+    }
+}

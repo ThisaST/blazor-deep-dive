@@ -1,0 +1,239 @@
+@using BlazorWasm.DeepDive.Client.Models
+@using BlazorWasm.DeepDive.Client.Store
+@using Fluxor
+@inject IState<ShoppingState> State
+@inject IDispatcher Dispatcher
+@implements IDisposable
+@rendermode InteractiveWebAssembly
+
+<div class="fluxor-shopping-cart">
+    <div class="cart-header">
+        <h3>🛒 Shopping Cart (Fluxor Redux)</h3>
+        <div class="cart-summary">
+            <span>@State.Value.AppState.Cart.TotalItems items</span>
+            <span>$@State.Value.AppState.Cart.GrandTotal.ToString("F2")</span>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(State.Value.AppState.ErrorMessage))
+    {
+        <div class="error-banner">
+            <span>❌ @State.Value.AppState.ErrorMessage</span>
+            <button @onclick="DismissError">✖</button>
+        </div>
+    }
+
+    @if (State.Value.AppState.Cart.Items.Any())
+    {
+        <div class="cart-items">
+            @foreach (var item in State.Value.AppState.Cart.Items)
+            {
+                <div class="cart-item">
+                    <div class="item-details">
+                        <h4>@item.Product.Name</h4>
+                        <p>@item.Product.Description</p>
+                        <p><strong>Price:</strong> $@item.Product.Price.ToString("F2") each</p>
+                    </div>
+                    <div class="item-quantity">
+                        <button @onclick="() => DecreaseQuantity(item.Product.Id)" 
+                                disabled="@State.Value.AppState.IsLoading">
+                            ➖
+                        </button>
+                        <span>@item.Quantity</span>
+                        <button @onclick="() => IncreaseQuantity(item.Product)" 
+                                disabled="@State.Value.AppState.IsLoading">
+                            ➕
+                        </button>
+                    </div>
+                    <div class="item-subtotal">
+                        <div>$@item.Subtotal.ToString("F2")</div>
+                        <button @onclick="() => RemoveItem(item.Product.Id)" 
+                                disabled="@State.Value.AppState.IsLoading">
+                            🗑️ Remove
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="cart-calculations">
+            <div class="calculation-row">
+                <span>Subtotal: $@State.Value.AppState.Cart.Total.ToString("F2")</span>
+            </div>
+            <div class="calculation-row">
+                <span>Shipping: $@State.Value.AppState.Cart.ShippingCost.ToString("F2")</span>
+            </div>
+            <div class="calculation-row">
+                <span>Tax: $@State.Value.AppState.Cart.Tax.ToString("F2")</span>
+            </div>
+            <div class="calculation-row total-row">
+                <span><strong>Total: $@State.Value.AppState.Cart.GrandTotal.ToString("F2")</strong></span>
+            </div>
+        </div>
+
+        <div class="cart-actions">
+            <div class="customer-input">
+                <label>Customer Name:</label>
+                <input type="text" @bind="customerName" @bind:event="oninput" disabled="@State.Value.AppState.IsLoading" />
+                <button @onclick="UpdateCustomer" disabled="@(State.Value.AppState.IsLoading || string.IsNullOrWhiteSpace(customerName))">
+                    ✏️ Update
+                </button>
+            </div>
+
+            <div class="payment-options">
+                <label>Payment Method:</label>
+                <div class="payment-methods">
+                    <label>
+                        <input type="radio" name="payment" checked="@(paymentMethod == "credit-card")" @onchange="@(() => paymentMethod = "credit-card")" />
+                        💳 Credit Card
+                    </label>
+                    <label>
+                        <input type="radio" name="payment" checked="@(paymentMethod == "paypal")" @onchange="@(() => paymentMethod = "paypal")" />
+                        🏦 PayPal
+                    </label>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button @onclick="ClearCart" disabled="@State.Value.AppState.IsLoading">
+                    🗑️ Clear Cart
+                </button>
+                
+                <button @onclick="UpdateShipping" disabled="@State.Value.AppState.IsLoading">
+                    📦 Update Shipping
+                </button>
+
+                <button @onclick="Checkout" disabled="@(State.Value.AppState.IsLoading || string.IsNullOrWhiteSpace(paymentMethod))">
+                    @if (State.Value.AppState.IsLoading)
+                    {
+                        <span>Processing...</span>
+                    }
+                    else
+                    {
+                        <span>💳 Checkout ($@State.Value.AppState.Cart.GrandTotal.ToString("F2"))</span>
+                    }
+                </button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="empty-cart">
+            <h4>Your cart is empty</h4>
+            <p>Add some products from the product grid above!</p>
+            @if (State.Value.AppState.IsLoading)
+            {
+                <div>Loading products...</div>
+            }
+        </div>
+    }
+
+    <div class="redux-state-display">
+        <h4>🔍 Raw Redux State (JSON)</h4>
+        <details>
+            <summary>Click to expand cart state</summary>
+            <pre>@GetCartStateJson()</pre>
+        </details>
+    </div>
+</div>
+
+@code {
+    private string customerName = "";
+    private string paymentMethod = "credit-card";
+
+    protected override void OnInitialized()
+    {
+        State.StateChanged += OnStateChanged;
+        customerName = State.Value.AppState.Cart.CustomerName;
+    }
+
+    private void OnStateChanged(object? sender, EventArgs e)
+    {
+        if (customerName != State.Value.AppState.Cart.CustomerName)
+        {
+            customerName = State.Value.AppState.Cart.CustomerName;
+        }
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void IncreaseQuantity(Product product)
+    {
+        Console.WriteLine($"🛒 Fluxor: Increasing quantity for {product.Name}");
+        Dispatcher.Dispatch(new AddToCartAction(product, 1));
+    }
+
+    private void DecreaseQuantity(int productId)
+    {
+        Console.WriteLine($"🛒 Fluxor: Decreasing quantity for product {productId}");
+        Dispatcher.Dispatch(new RemoveFromCartAction(productId, 1));
+    }
+
+    private void RemoveItem(int productId)
+    {
+        var item = State.Value.AppState.Cart.Items.FirstOrDefault(i => i.Product.Id == productId);
+        if (item != null)
+        {
+            Console.WriteLine($"🗑️ Fluxor: Removing all {item.Product.Name} from cart");
+            Dispatcher.Dispatch(new RemoveFromCartAction(productId, item.Quantity));
+        }
+    }
+
+    private void ClearCart()
+    {
+        Console.WriteLine("🗑️ Fluxor: Clearing entire cart");
+        Dispatcher.Dispatch(new ClearCartAction());
+    }
+
+    private void UpdateCustomer()
+    {
+        Console.WriteLine($"✏️ Fluxor: Updating customer name to {customerName}");
+        Dispatcher.Dispatch(new UpdateCustomerAction(customerName));
+    }
+
+    private void UpdateShipping()
+    {
+        Console.WriteLine("📦 Fluxor: Manually updating shipping costs");
+        Dispatcher.Dispatch(new UpdateShippingAction());
+    }
+
+    private void Checkout()
+    {
+        Console.WriteLine($"💳 Fluxor: Starting checkout with payment method: {paymentMethod}");
+        Dispatcher.Dispatch(new CheckoutCartAction(paymentMethod));
+    }
+
+    private void DismissError()
+    {
+        Console.WriteLine("✖ Fluxor: Dismissing error message");
+        Dispatcher.Dispatch(new SetErrorAction(null));
+    }
+
+    private string GetCartStateJson()
+    {
+        try
+        {
+            var cart = State.Value.AppState.Cart;
+            var customerName = string.IsNullOrEmpty(cart.CustomerName) ? "Guest" : cart.CustomerName;
+            var errorMsg = State.Value.AppState.ErrorMessage ?? "null";
+            
+            return $@"{{
+  ""totalItems"": {cart.TotalItems},
+  ""subtotal"": {cart.Total:F2},
+  ""grandTotal"": {cart.GrandTotal:F2},
+  ""customer"": ""{customerName}"",
+  ""itemsCount"": {cart.Items.Count},
+  ""isLoading"": {State.Value.AppState.IsLoading.ToString().ToLower()},
+  ""errorMessage"": ""{errorMsg}""
+}}";
+        }
+        catch
+        {
+            return "{ \"error\": \"Unable to serialize cart state\" }";
+        }
+    }
+
+    public void Dispose()
+    {
+        State.StateChanged -= OnStateChanged;
+    }
+}

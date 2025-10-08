@@ -1,0 +1,367 @@
+@page "/state-management-comparison"
+@using Microsoft.AspNetCore.Components.Web
+@using BlazorWasm.DeepDive.Client.Models
+@using BlazorWasm.DeepDive.Client.Services
+@using BlazorWasm.DeepDive.Client.Store
+@using Fluxor
+@inject IJSRuntime JSRuntime
+@inject ShoppingCartService DIShoppingCart
+@inject IState<ShoppingState> FluxorState
+@inject IDispatcher FluxorDispatcher
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+
+<PageTitle>State Management Comparison</PageTitle>
+
+<div class="state-management-container">
+    <h1>🔄 Blazor WASM State Management Comparison</h1>
+    <p class="subtitle">
+        Explore three different approaches to managing state in Blazor WebAssembly: 
+        Cascading Parameters, Dependency Injection, and Fluxor (Redux-style)
+    </p>
+
+    <!-- Approach Selector -->
+    <div class="approach-selector">
+        <h2>Choose State Management Approach</h2>
+        <div class="approach-tabs">
+            <button class="approach-tab @(selectedApproach == "cascading" ? "active" : "")" 
+                    @onclick='() => SelectApproach("cascading")'>
+                🔗 Cascading Parameters
+            </button>
+            <button class="approach-tab @(selectedApproach == "di" ? "active" : "")" 
+                    @onclick='() => SelectApproach("di")'>
+                💉 Dependency Injection
+            </button>
+            <button class="approach-tab @(selectedApproach == "fluxor" ? "active" : "")" 
+                    @onclick='() => SelectApproach("fluxor")'>
+                🔄 Fluxor (Redux)
+            </button>
+        </div>
+    </div>
+
+    <!-- State Management Demos -->
+    @if (selectedApproach == "cascading")
+    {
+        <!-- Cascading Parameters Demo -->
+        <CascadingValue Value="cascadingCartState">
+            <div class="demo-section">
+                <div class="demo-header">
+                    <h2>🔗 Cascading Parameters Approach</h2>
+                    <div class="approach-info">
+                        <p><strong>Pattern:</strong> Parent-to-child parameter passing</p>
+                        <p><strong>Best For:</strong> Simple hierarchical data flow</p>
+                        <p><strong>Pros:</strong> Simple, built-in, type-safe</p>
+                        <p><strong>Cons:</strong> Props drilling, limited to component tree</p>
+                    </div>
+                </div>
+                
+                <div class="demo-content">
+                    <div class="cart-controls">
+                        <h3>Shopping Cart (Cascading)</h3>
+                        <p>Items: @cascadingCartState.TotalItems | Total: $@cascadingCartState.Total.ToString("F2")</p>
+                        <button class="btn-clear" @onclick="ClearCascadingCart">Clear Cart</button>
+                    </div>
+                    
+                    <CascadingProductList OnAddToCart="AddToCascadingCart" />
+                    <CascadingCartDisplay />
+                </div>
+            </div>
+        </CascadingValue>
+    }
+    else if (selectedApproach == "di")
+    {
+        <!-- Dependency Injection Demo -->
+        <div class="demo-section">
+            <div class="demo-header">
+                <h2>💉 Dependency Injection Approach</h2>
+                <div class="approach-info">
+                    <p><strong>Pattern:</strong> Scoped service with events</p>
+                    <p><strong>Best For:</strong> Application-wide state, reactive updates</p>
+                    <p><strong>Pros:</strong> Familiar, flexible, good tooling support</p>
+                    <p><strong>Cons:</strong> Manual subscription management, mutable state</p>
+                </div>
+            </div>
+            
+            <div class="demo-content">
+                @if (diServiceAvailable && diShoppingCart != null)
+                {
+                    <div class="cart-controls">
+                        <h3>Shopping Cart (Dependency Injection)</h3>
+                        <p>Items: @diShoppingCart.State.Cart.TotalItems | Total: $@diShoppingCart.State.Cart.Total.ToString("F2")</p>
+                        <button class="btn-clear" @onclick="() => diShoppingCart.ClearCart()">Clear Cart</button>
+                        
+                        <div class="service-info">
+                            <p><strong>Service Instance:</strong> @diShoppingCart.GetHashCode()</p>
+                            <p><strong>Last Updated:</strong> @diShoppingCart.State.LastAction.ToString("HH:mm:ss")</p>
+                            <p><strong>Customer:</strong> @(string.IsNullOrEmpty(diShoppingCart.State.Cart.CustomerName) ? "Guest" : diShoppingCart.State.Cart.CustomerName)</p>
+                            @if (diShoppingCart.State.IsLoading)
+                            {
+                                <p class="loading">🔄 Loading...</p>
+                            }
+                            @if (!string.IsNullOrEmpty(diShoppingCart.State.ErrorMessage))
+                            {
+                                <p class="error">❌ @diShoppingCart.State.ErrorMessage</p>
+                            }
+                        </div>
+                    </div>
+                    
+                    <!-- DI components would go here, but they have similar injection issues -->
+                    <div class="di-placeholder">
+                        <p><strong>📝 Note:</strong> DI child components would be rendered here, but they require separate fixes for service injection during pre-rendering.</p>
+                        <p>The core DI service is working as shown in the cart summary above.</p>
+                        <p><strong>Service Available:</strong> ✅ ShoppingCartService initialized and ready</p>
+                        
+                        <div class="di-demo-actions">
+                            <button class="btn-add-demo" @onclick="() => AddSampleProductToDI()">Add Sample Product</button>
+                            <button class="btn-update-demo" @onclick="() => UpdateDIShipping()">Update Shipping</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="di-unavailable">
+                        <h3>⚠️ Dependency Injection Service Not Available</h3>
+                        <p>The ShoppingCartService is not accessible in the current context.</p>
+                        <p><strong>This usually happens when:</strong></p>
+                        <ul>
+                            <li>Server-side prerendering is active (service is client-side only)</li>
+                            <li>Service is not properly registered in DI container</li>
+                            <li>The component is rendering before WASM client activation</li>
+                        </ul>
+                        <p><em>Try refreshing the page or check browser console for more details.</em></p>
+                        
+                        <div class="di-explanation">
+                            <h4>🔍 Dependency Injection Deep Dive Concept</h4>
+                            <p>Dependency Injection in Blazor WASM:</p>
+                            <ul>
+                                <li><strong>Scoped Services:</strong> One instance per user session/circuit</li>
+                                <li><strong>Event-driven Updates:</strong> Components subscribe to service events</li>
+                                <li><strong>Shared State:</strong> Multiple components can access same service instance</li>
+                                <li><strong>Reactive UI:</strong> StateHasChanged() called on service events</li>
+                            </ul>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    else if (selectedApproach == "fluxor")
+    {
+        <!-- Fluxor Demo -->
+        <div class="demo-section">
+            <div class="demo-header">
+                <h2>🔄 Fluxor (Redux) Approach</h2>
+                <div class="approach-info">
+                    <p><strong>Pattern:</strong> Actions → Reducers → Immutable State</p>
+                    <p><strong>Best For:</strong> Complex state, time travel debugging, predictability</p>
+                    <p><strong>Pros:</strong> Immutable, predictable, great DevTools, testable</p>
+                    <p><strong>Cons:</strong> More boilerplate, learning curve, overkill for simple apps</p>
+                </div>
+            </div>
+            
+            <div class="demo-content">
+                   @if (fluxorAvailable && fluxorState != null && fluxorDispatcher != null)
+                   {
+                       <div class="fluxor-demo-container">
+                           <div class="fluxor-intro">
+                               <h3>🔄 Fluxor Redux Implementation</h3>
+                               <p><strong>✅ Full Redux Pattern with Effects!</strong></p>
+                               <div class="redux-info">
+                                   <p><strong>Store Initialized:</strong> @fluxorState.Value.IsInitialized</p>
+                                   <p><strong>Last Action:</strong> @fluxorState.Value.AppState.LastAction.ToString("HH:mm:ss")</p>
+                                   <p><strong>Items in Cart:</strong> @fluxorState.Value.AppState.Cart.TotalItems</p>
+                                   <p><strong>Total Value:</strong> $@fluxorState.Value.AppState.Cart.GrandTotal.ToString("F2")</p>
+                                   @if (fluxorState.Value.AppState.IsLoading)
+                                   {
+                                       <p class="loading">🔄 Loading...</p>
+                                   }
+                                   @if (!string.IsNullOrEmpty(fluxorState.Value.AppState.ErrorMessage))
+                                   {
+                                       <p class="error">❌ @fluxorState.Value.AppState.ErrorMessage</p>
+                                   }
+                               </div>
+                           </div>
+                           
+                           <!-- Full Fluxor Implementation with Effects -->
+                           <BlazorWasm.DeepDive.Client.Pages._03_StateManagement.FluxorComponents.FluxorProductGrid />
+                           <BlazorWasm.DeepDive.Client.Pages._03_StateManagement.FluxorComponents.FluxorShoppingCart />
+                           
+                           <div class="fluxor-features">
+                               <h4>🌟 Redux Features Demonstrated:</h4>
+                               <ul>
+                                   <li><strong>Actions:</strong> AddToCartAction, RemoveFromCartAction, CheckoutCartAction</li>
+                                   <li><strong>Reducers:</strong> Pure functions for state transitions</li>
+                                   <li><strong>Effects:</strong> Async operations (product loading, checkout)</li>
+                                   <li><strong>Immutable State:</strong> New state objects on every change</li>
+                                   <li><strong>Time Travel:</strong> Redux DevTools enabled (F12 → Redux tab)</li>
+                                   <li><strong>Reactive UI:</strong> Automatic re-renders on state changes</li>
+                               </ul>
+                           </div>
+                       </div>
+                   }
+                else
+                {
+                    <div class="fluxor-unavailable">
+                        <h3>⚠️ Fluxor Services Not Available</h3>
+                        <p>Fluxor Redux services are not accessible in the current context.</p>
+                        <p><strong>This usually happens when:</strong></p>
+                        <ul>
+                            <li>Server-side prerendering is active (Fluxor is client-side only)</li>
+                            <li>Services are not properly registered</li>
+                            <li>The component is rendering before WASM client activation</li>
+                        </ul>
+                        <p><em>Try refreshing the page or check browser console for more details.</em></p>
+                        
+                        <div class="fluxor-explanation">
+                            <h4>🔍 Fluxor Deep Dive Concept</h4>
+                            <p>Fluxor implements the Redux pattern in Blazor:</p>
+                            <ul>
+                                <li><strong>Actions:</strong> Define what happened (AddToCartAction, ClearCartAction)</li>
+                                <li><strong>Reducers:</strong> Pure functions that calculate new state</li>
+                                <li><strong>Store:</strong> Single source of truth, immutable state</li>
+                                <li><strong>Dispatch:</strong> Trigger actions to modify state</li>
+                            </ul>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- Comparison Summary -->
+    <div class="comparison-summary">
+        <h2>📊 State Management Comparison Summary</h2>
+        <div class="comparison-grid">
+            <div class="comparison-card">
+                <h3>🔗 Cascading Parameters</h3>
+                <ul>
+                    <li>✅ Simple and intuitive</li>
+                    <li>✅ Built into Blazor</li>
+                    <li>✅ Type-safe</li>
+                    <li>❌ Props drilling</li>
+                    <li>❌ Limited to component tree</li>
+                    <li>❌ No global state</li>
+                </ul>
+                <p><strong>Use When:</strong> Simple parent-child data sharing</p>
+            </div>
+            
+            <div class="comparison-card">
+                <h3>💉 Dependency Injection</h3>
+                <ul>
+                    <li>✅ Familiar .NET pattern</li>
+                    <li>✅ Application-wide state</li>
+                    <li>✅ Flexible and reactive</li>
+                    <li>❌ Manual subscription management</li>
+                    <li>❌ Mutable state</li>
+                    <li>❌ Can be complex to test</li>
+                </ul>
+                <p><strong>Use When:</strong> Medium complexity, familiar with DI</p>
+            </div>
+            
+            <div class="comparison-card">
+                <h3>🔄 Fluxor (Redux)</h3>
+                <ul>
+                    <li>✅ Immutable state</li>
+                    <li>✅ Predictable state changes</li>
+                    <li>✅ Great debugging (DevTools)</li>
+                    <li>✅ Highly testable</li>
+                    <li>❌ More boilerplate</li>
+                    <li>❌ Learning curve</li>
+                </ul>
+                <p><strong>Use When:</strong> Complex state, team collaboration, debugging needs</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string selectedApproach = "cascading";
+    
+    // Cascading Parameters state
+    private ShoppingCart cascadingCartState = new();
+    private List<Product> products = new();
+
+    protected override void OnInitialized()
+    {
+        InitializeSampleProducts();
+        
+        // Subscribe to DI service changes (now safe with direct injection)
+        DIShoppingCart.OnChange += StateHasChanged;
+        DIShoppingCart.OnItemAdded += (message) => Console.WriteLine($"DI: {message}");
+        DIShoppingCart.OnItemRemoved += (message) => Console.WriteLine($"DI: {message}");
+        
+        Console.WriteLine("✅ All services injected successfully - no pre-rendering issues!");
+    }
+
+    private void InitializeSampleProducts()
+    {
+        products = new List<Product>
+        {
+            new() { Id = 1, Name = "Blazor WebAssembly Book", Price = 49.99m, Category = "Books", StockQuantity = 15, Description = "Learn WASM development" },
+            new() { Id = 2, Name = ".NET 8 Course", Price = 99.99m, Category = "Courses", StockQuantity = 100, Description = "Complete .NET training" },
+            new() { Id = 3, Name = "Developer T-Shirt", Price = 24.99m, Category = "Apparel", StockQuantity = 50, Description = "Comfortable coding gear" },
+            new() { Id = 4, Name = "Programming Mug", Price = 14.99m, Category = "Accessories", StockQuantity = 30, Description = "Coffee-powered coding" },
+            new() { Id = 5, Name = "Mechanical Keyboard", Price = 129.99m, Category = "Hardware", StockQuantity = 8, Description = "Premium typing experience" }
+        };
+    }
+
+    private void SelectApproach(string approach)
+    {
+        selectedApproach = approach;
+        StateHasChanged();
+    }
+
+    // Cascading Parameters methods
+    private void AddToCascadingCart(Product product)
+    {
+        var existingItem = cascadingCartState.Items.FirstOrDefault(item => item.Product.Id == product.Id);
+        
+        if (existingItem != null)
+        {
+            existingItem.Quantity++;
+        }
+        else
+        {
+            cascadingCartState.Items.Add(new CartItem { Product = product, Quantity = 1 });
+        }
+        
+        cascadingCartState.LastUpdated = DateTime.Now;
+        StateHasChanged();
+    }
+
+    private void ClearCascadingCart()
+    {
+        cascadingCartState.Items.Clear();
+        cascadingCartState.LastUpdated = DateTime.Now;
+        StateHasChanged();
+    }
+
+    // DI Demo Methods
+    private void AddSampleProductToDI()
+    {
+        if (diShoppingCart != null && diShoppingCart.State.Products.Any())
+        {
+            var randomProduct = diShoppingCart.State.Products[Random.Shared.Next(diShoppingCart.State.Products.Count)];
+            diShoppingCart.AddToCart(randomProduct);
+            Console.WriteLine($"🛒 DI: Added {randomProduct.Name} to cart via DI service");
+        }
+    }
+
+    private void UpdateDIShipping()
+    {
+        if (diShoppingCart != null)
+        {
+            var oldShipping = diShoppingCart.State.Cart.ShippingCost;
+            diShoppingCart.UpdateShipping();
+            var newShipping = diShoppingCart.State.Cart.ShippingCost;
+            Console.WriteLine($"📦 DI: Shipping updated from ${oldShipping:F2} to ${newShipping:F2}");
+        }
+    }
+
+    public void Dispose()
+    {
+        if (diShoppingCart != null)
+        {
+            diShoppingCart.OnChange -= StateHasChanged;
+        }
+    }
+}

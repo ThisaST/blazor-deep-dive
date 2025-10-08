@@ -1,0 +1,119 @@
+@using BlazorWasm.DeepDive.Client.Models
+@using BlazorWasm.DeepDive.Client.Store
+@using Fluxor
+@inject IState<ShoppingState> State
+@inject IDispatcher Dispatcher
+@implements IDisposable
+@rendermode InteractiveWebAssembly
+
+<div class="fluxor-product-grid">
+    <h3>🛍️ Products (Fluxor with Effects)</h3>
+    
+    <div class="product-actions">
+        <button class="btn-reload" @onclick="LoadProducts" disabled="@State.Value.AppState.IsLoading">
+            @if (State.Value.AppState.IsLoading)
+            {
+                <span>Loading...</span>
+            }
+            else
+            {
+                <span>🔄 Reload Products</span>
+            }
+        </button>
+        <span>@State.Value.AppState.Products.Count products loaded</span>
+    </div>
+
+    @if (!string.IsNullOrEmpty(State.Value.AppState.ErrorMessage))
+    {
+        <div class="error-banner">
+            <span>❌ @State.Value.AppState.ErrorMessage</span>
+            <button @onclick="LoadProducts">Retry</button>
+        </div>
+    }
+
+    <div class="product-grid">
+        @if (State.Value.AppState.IsLoading && !State.Value.AppState.Products.Any())
+        {
+            <p>Loading products...</p>
+        }
+        else
+        {
+            @foreach (var product in State.Value.AppState.Products)
+            {
+                <div class="product-card">
+                    <h4>@product.Name</h4>
+                    <p>@product.Description</p>
+                    <p><strong>Price:</strong> $@product.Price.ToString("F2")</p>
+                    <p><strong>Stock:</strong> @product.StockQuantity</p>
+                    <p><strong>In Cart:</strong> @GetCartQuantity(product.Id)</p>
+                    <div class="product-actions">
+                        <button @onclick="() => AddToCart(product)" 
+                                disabled="@(State.Value.AppState.IsLoading || product.StockQuantity == 0)">
+                            🛒 Add to Cart
+                        </button>
+                        @if (GetCartQuantity(product.Id) > 0)
+                        {
+                            <button @onclick="() => RemoveFromCart(product.Id)" 
+                                    disabled="@State.Value.AppState.IsLoading">
+                                ➖ Remove
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <div class="redux-debug">
+        <h4>🔍 Redux Debug Info</h4>
+        <p><strong>Products Loaded:</strong> @State.Value.AppState.Products.Count</p>
+        <p><strong>Loading State:</strong> @State.Value.AppState.IsLoading</p>
+        <p><strong>Store Initialized:</strong> @State.Value.IsInitialized</p>
+    </div>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        State.StateChanged += OnStateChanged;
+        
+        if (!State.Value.AppState.Products.Any())
+        {
+            LoadProducts();
+        }
+    }
+
+    private void OnStateChanged(object? sender, EventArgs e)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void LoadProducts()
+    {
+        Console.WriteLine("🔄 Fluxor: Dispatching LoadProductsAction");
+        Dispatcher.Dispatch(new LoadProductsAction());
+    }
+
+    private void AddToCart(Product product)
+    {
+        Console.WriteLine($"🛒 Fluxor: Adding {product.Name} to cart");
+        Dispatcher.Dispatch(new AddToCartAction(product));
+    }
+
+    private void RemoveFromCart(int productId)
+    {
+        Console.WriteLine($"🗑️ Fluxor: Removing product {productId} from cart");
+        Dispatcher.Dispatch(new RemoveFromCartAction(productId));
+    }
+
+    private int GetCartQuantity(int productId)
+    {
+        var cartItem = State.Value.AppState.Cart.Items.FirstOrDefault(item => item.Product.Id == productId);
+        return cartItem?.Quantity ?? 0;
+    }
+
+    public void Dispose()
+    {
+        State.StateChanged -= OnStateChanged;
+    }
+}

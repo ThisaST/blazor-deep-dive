@@ -1,0 +1,283 @@
+@page "/wasm-lifecycle"
+@using Microsoft.AspNetCore.Components.Web
+@using System.Diagnostics
+@rendermode InteractiveWebAssembly
+
+<PageTitle>WASM Lifecycle Explorer</PageTitle>
+
+<div class="wasm-lifecycle-container">
+    <h1>🌐 Blazor WASM Lifecycle Explorer</h1>
+    <p class="subtitle">Understanding component lifecycle in WebAssembly - No Server Roundtrips!</p>
+
+    <!-- Performance Comparison Card -->
+    <div class="performance-card">
+        <h2>⚡ WASM vs Server Performance</h2>
+        <div class="perf-grid">
+            <div class="perf-item wasm">
+                <div class="perf-label">WASM (This Page)</div>
+                <div class="perf-value">~@wasmRenderTime ms</div>
+                <div class="perf-desc">Client-side rendering</div>
+            </div>
+            <div class="perf-item server">
+                <div class="perf-label">Server Equivalent</div>
+                <div class="perf-value">~25-50ms</div>
+                <div class="perf-desc">Network + Server processing</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Controls -->
+    <div class="controls-section">
+        <h2>🎮 Interactive Controls</h2>
+        <div class="button-grid">
+            <button class="btn-primary" @onclick="TriggerStateChange">
+                State Change (@stateChangeCount)
+            </button>
+            <button class="btn-secondary" @onclick="ForceRerender">
+                Force Re-render (@rerenderCount)  
+            </button>
+            <button class="btn-success" @onclick="AddChildComponent">
+                Add Child (@childrenCount)
+            </button>
+            <button class="btn-danger" @onclick="RemoveChild">
+                Remove Child
+            </button>
+        </div>
+    </div>
+
+    <!-- Lifecycle Timeline -->
+    <div class="lifecycle-timeline">
+        <h2>📋 Lifecycle Event Timeline</h2>
+        <div class="timeline-controls">
+            <button class="btn-small" @onclick="ClearTimeline">Clear Timeline</button>
+            <span class="event-count">@lifecycleEvents.Count events logged</span>
+        </div>
+        
+        <div class="timeline-container">
+            @if (lifecycleEvents.Count == 0)
+            {
+                <div class="empty-timeline">No lifecycle events yet. Interact with the controls above!</div>
+            }
+            else
+            {
+                @foreach (var evt in lifecycleEvents.TakeLast(20).Reverse())
+                {
+                    <div class="timeline-event @evt.Type.ToLower()">
+                        <div class="event-time">@evt.Timestamp.ToString("HH:mm:ss.fff")</div>
+                        <div class="event-type">@evt.Type</div>
+                        <div class="event-message">@evt.Message</div>
+                        <div class="event-duration">@evt.Duration</div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <!-- Static Child Components (Fixed) -->
+    <div class="children-section">
+        <h2>👶 Static Child Components</h2>
+        <div class="children-grid">
+            <div class="static-child">
+                <div class="child-header">
+                    <span class="child-icon">🔷</span>
+                    <span class="child-title">Static-Child-1</span>
+                    <span class="child-status">WASM</span>
+                </div>
+                <div class="child-metrics">
+                    <div class="metric">
+                        <span class="metric-label">Renders:</span>
+                        <span class="metric-value">@renderCount</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Last Render:</span>
+                        <span class="metric-value">@lastRenderTime</span>
+                    </div>
+                </div>
+                <div class="child-controls">
+                    <button class="btn-child" @onclick="IncrementDemo">
+                        Click Me (@demoClickCount)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- WASM-Specific Information -->
+    <div class="wasm-info-section">
+        <h2>🔍 WASM-Specific Advantages</h2>
+        
+        <div class="advantage-cards">
+            <div class="advantage-card instant">
+                <div class="advantage-icon">⚡</div>
+                <div class="advantage-title">Instant Interactions</div>
+                <div class="advantage-desc">No network roundtrips for UI updates</div>
+            </div>
+            
+            <div class="advantage-card offline">
+                <div class="advantage-icon">🔌</div>
+                <div class="advantage-title">Offline Capable</div>
+                <div class="advantage-desc">Runs entirely in browser</div>
+            </div>
+            
+            <div class="advantage-card scalable">
+                <div class="advantage-icon">📈</div>
+                <div class="advantage-title">Client Scalable</div>
+                <div class="advantage-desc">Processing moves to client</div>
+            </div>
+            
+            <div class="advantage-card consistent">
+                <div class="advantage-icon">🎯</div>
+                <div class="advantage-title">Consistent Performance</div>
+                <div class="advantage-desc">No server load impact</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Technical Deep Dive -->
+    <div class="technical-section">
+        <h2>⚙️ Technical Implementation</h2>
+        
+        <div class="tech-details">
+            <div class="tech-item">
+                <h4>Render Mode</h4>
+                <p><code>@@rendermode @@(new InteractiveWebAssemblyRenderMode())</code></p>
+                <p>Component runs entirely in the browser's WASM runtime</p>
+            </div>
+            
+            <div class="tech-item">
+                <h4>Lifecycle Events</h4>
+                <p>All lifecycle methods execute on the client thread</p>
+                <p>No SignalR communication needed</p>
+            </div>
+            
+            <div class="tech-item">
+                <h4>State Management</h4>
+                <p>State lives in browser memory</p>
+                <p>Survives as long as page isn't refreshed</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<LifecycleEvent> lifecycleEvents = new();
+    private int stateChangeCount = 0;
+    private int rerenderCount = 0;
+    private int childrenCount = 1;
+    private int demoClickCount = 0;
+    private int renderCount = 0;
+    private double wasmRenderTime = 0;
+    private Stopwatch renderStopwatch = new();
+    private string lastRenderTime = "Not rendered";
+
+    public class LifecycleEvent
+    {
+        public DateTime Timestamp { get; set; }
+        public string Type { get; set; } = "";
+        public string Message { get; set; } = "";
+        public string Duration { get; set; } = "";
+    }
+
+    protected override void OnInitialized()
+    {
+        renderStopwatch.Start();
+        LogEvent("OnInitialized", "Component created in WASM runtime");
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            renderCount = 1;
+            renderStopwatch.Stop();
+            wasmRenderTime = renderStopwatch.Elapsed.TotalMilliseconds;
+            lastRenderTime = DateTime.Now.ToString("HH:mm:ss.fff");
+            LogEvent("OnAfterRender", $"First render completed in {wasmRenderTime:F2}ms (WASM)", 
+                    $"{wasmRenderTime:F2}ms");
+        }
+        // Do NOT increment renderCount or call StateHasChanged here to avoid infinite loops
+    }
+
+    private void TriggerStateChange()
+    {
+        var sw = Stopwatch.StartNew();
+        stateChangeCount++;
+        renderCount++; // Only increment on user action
+        lastRenderTime = DateTime.Now.ToString("HH:mm:ss.fff"); // Update timestamp only on interaction
+        sw.Stop();
+        LogEvent("StateChange", $"State updated instantly - Count: {stateChangeCount}", 
+                $"{sw.Elapsed.TotalMilliseconds:F2}ms");
+    }
+
+    private void ForceRerender()
+    {
+        var sw = Stopwatch.StartNew();
+        rerenderCount++;
+        renderCount++; // Only increment on user action
+        lastRenderTime = DateTime.Now.ToString("HH:mm:ss.fff"); // Update timestamp only on interaction
+        StateHasChanged();
+        sw.Stop();
+        LogEvent("ForceRerender", $"Manual re-render triggered - Count: {rerenderCount}", 
+                $"{sw.Elapsed.TotalMilliseconds:F2}ms");
+    }
+
+    private void AddChildComponent()
+    {
+        var sw = Stopwatch.StartNew();
+        childrenCount = Math.Min(childrenCount + 1, 3); // Limit for stability
+        renderCount++; // Only increment on user action
+        lastRenderTime = DateTime.Now.ToString("HH:mm:ss.fff"); // Update timestamp only on interaction
+        sw.Stop();
+        LogEvent("AddChild", $"Child count simulated - Total: {childrenCount}", 
+                $"{sw.Elapsed.TotalMilliseconds:F2}ms");
+    }
+
+    private void RemoveChild()
+    {
+        if (childrenCount > 0)
+        {
+            var sw = Stopwatch.StartNew();
+            childrenCount = Math.Max(childrenCount - 1, 0);
+            renderCount++; // Only increment on user action
+            lastRenderTime = DateTime.Now.ToString("HH:mm:ss.fff"); // Update timestamp only on interaction
+            sw.Stop();
+            LogEvent("RemoveChild", $"Child count simulated - Total: {childrenCount}", 
+                    $"{sw.Elapsed.TotalMilliseconds:F2}ms");
+        }
+    }
+
+    private void IncrementDemo()
+    {
+        var sw = Stopwatch.StartNew();
+        demoClickCount++;
+        renderCount++; // Only increment on user action
+        lastRenderTime = DateTime.Now.ToString("HH:mm:ss.fff"); // Update timestamp only on interaction
+        sw.Stop();
+        LogEvent("Click", $"Demo button clicked - instant WASM response ({sw.Elapsed.TotalMilliseconds:F2}ms)");
+    }
+
+    private void ClearTimeline()
+    {
+        lifecycleEvents.Clear();
+        LogEvent("Timeline", "Event timeline cleared");
+    }
+
+    private void LogEvent(string type, string message, string? duration = null)
+    {
+        lifecycleEvents.Add(new LifecycleEvent
+        {
+            Timestamp = DateTime.Now,
+            Type = type,
+            Message = message,
+            Duration = duration ?? ""
+        });
+        
+        // Keep only last 100 events to prevent memory bloat
+        if (lifecycleEvents.Count > 100)
+        {
+            lifecycleEvents.RemoveAt(0);
+        }
+        
+        StateHasChanged();
+    }
+}

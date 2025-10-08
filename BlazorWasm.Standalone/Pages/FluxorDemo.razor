@@ -1,0 +1,382 @@
+@page "/fluxor-demo"
+@inject IState<ShoppingState> State
+@inject IDispatcher Dispatcher
+@implements IDisposable
+
+<PageTitle>Fluxor Demo - Standalone WASM</PageTitle>
+
+<div class="fluxor-demo">
+    <h1>🔄 Fluxor Redux Demo (Standalone WASM)</h1>
+    
+    <div class="demo-info">
+        <div class="info-card">
+            <h3>✅ No Pre-rendering Issues!</h3>
+            <p>This is a <strong>standalone WASM project</strong> - Fluxor services inject perfectly!</p>
+            <ul>
+                <li>🎯 <strong>Direct injection:</strong> <code>@@inject IState&lt;ShoppingState&gt;</code></li>
+                <li>🔄 <strong>Redux DevTools:</strong> F12 → Redux tab</li>
+                <li>⚡ <strong>Effects working:</strong> Async operations with side effects</li>
+                <li>🏪 <strong>Immutable state:</strong> Time-travel debugging ready</li>
+            </ul>
+        </div>
+        
+        <div class="state-info">
+            <h3>📊 Current State</h3>
+            <p><strong>Products Loaded:</strong> @State.Value.AppState.Products.Count</p>
+            <p><strong>Cart Items:</strong> @State.Value.AppState.Cart.TotalItems</p>
+            <p><strong>Cart Total:</strong> $@State.Value.AppState.Cart.GrandTotal.ToString("F2")</p>
+            <p><strong>Loading:</strong> @State.Value.AppState.IsLoading</p>
+            <p><strong>Store Initialized:</strong> @State.Value.IsInitialized</p>
+            @if (!string.IsNullOrEmpty(State.Value.AppState.ErrorMessage))
+            {
+                <p class="error"><strong>Error:</strong> @State.Value.AppState.ErrorMessage</p>
+            }
+        </div>
+    </div>
+
+    <div class="demo-actions">
+        <h3>🛍️ Product Actions</h3>
+        <button class="btn-primary" @onclick="LoadProducts" disabled="@State.Value.AppState.IsLoading">
+            @if (State.Value.AppState.IsLoading)
+            {
+                <span>⟳ Loading...</span>
+            }
+            else
+            {
+                <span>📦 Load Products (Effects Demo)</span>
+            }
+        </button>
+        
+        @if (State.Value.AppState.Products.Any())
+        {
+            <div class="products-grid">
+                @foreach (var product in State.Value.AppState.Products.Take(3))
+                {
+                    <div class="product-card">
+                        <h4>@product.Name</h4>
+                        <p>$@product.Price.ToString("F2")</p>
+                        <button class="btn-add" @onclick="() => AddToCart(product)" disabled="@State.Value.AppState.IsLoading">
+                            🛒 Add to Cart
+                        </button>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    @if (State.Value.AppState.Cart.Items.Any())
+    {
+        <div class="cart-section">
+            <h3>🛒 Shopping Cart</h3>
+            <div class="cart-items">
+                @foreach (var item in State.Value.AppState.Cart.Items)
+                {
+                    <div class="cart-item">
+                        <span>@item.Product.Name x @item.Quantity</span>
+                        <span>$@item.Subtotal.ToString("F2")</span>
+                        <button class="btn-remove" @onclick="() => RemoveFromCart(item.Product.Id)">
+                            ❌ Remove
+                        </button>
+                    </div>
+                }
+            </div>
+            
+            <div class="cart-total">
+                <p><strong>Total: $@State.Value.AppState.Cart.GrandTotal.ToString("F2")</strong></p>
+                <button class="btn-checkout" @onclick="Checkout" disabled="@State.Value.AppState.IsLoading">
+                    💳 Checkout (Effects Demo)
+                </button>
+                <button class="btn-clear" @onclick="ClearCart">
+                    🗑️ Clear Cart
+                </button>
+            </div>
+        </div>
+    }
+
+    <div class="redux-tools">
+        <h3>🔧 Redux DevTools</h3>
+        <p>Open your browser's Developer Tools (F12) and look for the <strong>"Redux"</strong> tab to see:</p>
+        <ul>
+            <li>🎬 <strong>Action History:</strong> Every action dispatched</li>
+            <li>🔍 <strong>State Inspector:</strong> Current state structure</li>
+            <li>⏰ <strong>Time Travel:</strong> Jump back to any previous state</li>
+            <li>📊 <strong>State Diff:</strong> See what changed with each action</li>
+        </ul>
+    </div>
+
+    <div class="raw-state">
+        <h3>📋 Raw State (JSON)</h3>
+        <details>
+            <summary>Click to expand current state</summary>
+            <pre>@GetStateJson()</pre>
+        </details>
+    </div>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        // Subscribe to state changes for reactive UI updates
+        State.StateChanged += OnStateChanged;
+        
+        Console.WriteLine("🎉 Fluxor Demo initialized successfully in standalone WASM!");
+        
+        // Load initial products if none exist
+        if (!State.Value.AppState.Products.Any())
+        {
+            LoadProducts();
+        }
+    }
+
+    private void OnStateChanged(object? sender, EventArgs e)
+    {
+        // Re-render the component when state changes
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void LoadProducts()
+    {
+        Console.WriteLine("🔄 Dispatching LoadProductsAction");
+        Dispatcher.Dispatch(new LoadProductsAction());
+    }
+
+    private void AddToCart(Product product)
+    {
+        Console.WriteLine($"🛒 Adding {product.Name} to cart");
+        Dispatcher.Dispatch(new AddToCartAction(product));
+    }
+
+    private void RemoveFromCart(int productId)
+    {
+        Console.WriteLine($"🗑️ Removing product {productId} from cart");
+        Dispatcher.Dispatch(new RemoveFromCartAction(productId));
+    }
+
+    private void ClearCart()
+    {
+        Console.WriteLine("🗑️ Clearing cart");
+        Dispatcher.Dispatch(new ClearCartAction());
+    }
+
+    private void Checkout()
+    {
+        Console.WriteLine("💳 Starting checkout process");
+        Dispatcher.Dispatch(new CheckoutCartAction("credit-card"));
+    }
+
+    private string GetStateJson()
+    {
+        try
+        {
+            var state = State.Value.AppState;
+            var cart = state.Cart;
+            var lastAction = state.LastAction.ToString("HH:mm:ss");
+            var errorMsg = state.ErrorMessage ?? "null";
+            
+            return $@"{{
+  ""productsCount"": {state.Products.Count},
+  ""cartItems"": {cart.TotalItems},
+  ""cartTotal"": {cart.GrandTotal:F2},
+  ""isLoading"": {state.IsLoading.ToString().ToLower()},
+  ""storeInitialized"": {State.Value.IsInitialized.ToString().ToLower()},
+  ""lastAction"": ""{lastAction}"",
+  ""errorMessage"": ""{errorMsg}""
+}}";
+        }
+        catch
+        {
+            return "{ \"error\": \"Unable to serialize state\" }";
+        }
+    }
+
+    public void Dispose()
+    {
+        State.StateChanged -= OnStateChanged;
+    }
+}
+
+<style>
+.fluxor-demo {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.demo-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.info-card, .state-info {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 1.5rem;
+    border-radius: 12px;
+    color: white;
+}
+
+.info-card h3, .state-info h3 {
+    margin: 0 0 1rem 0;
+    color: #ffd700;
+}
+
+.info-card ul {
+    list-style: none;
+    padding: 0;
+}
+
+.info-card li {
+    margin: 0.5rem 0;
+    padding: 0.25rem 0;
+}
+
+.error {
+    color: #ff6b6b;
+    font-weight: bold;
+}
+
+.demo-actions {
+    background: #f8f9fa;
+    padding: 1.5rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+}
+
+.btn-primary, .btn-add, .btn-remove, .btn-checkout, .btn-clear {
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    margin: 0.25rem;
+    transition: all 0.3s ease;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+}
+
+.btn-add {
+    background: linear-gradient(135deg, #56ab2f, #a8e6cf);
+    color: white;
+}
+
+.btn-remove {
+    background: linear-gradient(135deg, #ff6b6b, #ee5a6f);
+    color: white;
+}
+
+.btn-checkout {
+    background: linear-gradient(135deg, #f093fb, #f5576c);
+    color: white;
+}
+
+.btn-clear {
+    background: linear-gradient(135deg, #ffecd2, #fcb69f);
+    color: #333;
+}
+
+.btn-primary:hover, .btn-add:hover, .btn-remove:hover, .btn-checkout:hover, .btn-clear:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.product-card {
+    background: white;
+    padding: 1rem;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    text-align: center;
+}
+
+.cart-section {
+    background: #e3f2fd;
+    padding: 1.5rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+}
+
+.cart-items {
+    margin-bottom: 1rem;
+}
+
+.cart-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem;
+    background: white;
+    margin: 0.25rem 0;
+    border-radius: 4px;
+}
+
+.cart-total {
+    text-align: center;
+    padding-top: 1rem;
+    border-top: 2px solid #ddd;
+}
+
+.redux-tools {
+    background: #f3e5f5;
+    padding: 1.5rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+}
+
+.redux-tools ul {
+    list-style-type: none;
+    padding: 0;
+}
+
+.redux-tools li {
+    margin: 0.5rem 0;
+    padding: 0.25rem 0;
+}
+
+.raw-state {
+    background: #f5f5f5;
+    padding: 1.5rem;
+    border-radius: 12px;
+}
+
+.raw-state pre {
+    background: #2d3748;
+    color: #68d391;
+    padding: 1rem;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 0.9rem;
+}
+
+.raw-state summary {
+    cursor: pointer;
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+}
+
+@@media (max-width: 768px) {
+    .demo-info {
+        grid-template-columns: 1fr;
+    }
+    
+    .products-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
