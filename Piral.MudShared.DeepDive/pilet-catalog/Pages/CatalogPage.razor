@@ -1,0 +1,49 @@
+@*
+    Catalog pilet page. Registered as a Piral page at /catalog via [PiralPage].
+
+    Notice there is NO <MudPopoverProvider /> anywhere in this pilet. Yet
+    MudMenu, MudTooltip and MudSelect all open popovers -- because they resolve
+    the popover service from the shared root container and render into the
+    single <MudPopoverProvider /> that lives in the host pilet.
+*@
+@attribute [PiralPage("/catalog")]
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h4" GutterBottom="true">Catalog (pilet A)</MudText>
+
+<MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center">
+
+    @* MudMenu uses the shared popover layer for its dropdown. *@
+    <MudMenu Label="Filter" Variant="Variant.Filled" Color="Color.Primary" EndIcon="@Icons.Material.Filled.FilterList">
+        <MudMenuItem OnClick="@(() => Pick("All"))">All</MudMenuItem>
+        <MudMenuItem OnClick="@(() => Pick("In stock"))">In stock</MudMenuItem>
+        <MudMenuItem OnClick="@(() => Pick("On sale"))">On sale</MudMenuItem>
+    </MudMenu>
+
+    @* MudSelect renders its list into the same shared popover layer. *@
+    <MudSelect T="string" Label="Category" @bind-Value="_category" Style="min-width: 200px;">
+        <MudSelectItem Value="@("books")">Books</MudSelectItem>
+        <MudSelectItem Value="@("games")">Games</MudSelectItem>
+        <MudSelectItem Value="@("music")">Music</MudSelectItem>
+    </MudSelect>
+
+    @* MudTooltip is popover-based too. *@
+    <MudTooltip Text="This tooltip lives in the shell's single popover provider">
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Info">Hover me</MudButton>
+    </MudTooltip>
+
+</MudStack>
+
+<MudText Class="mt-4">Filter: <b>@_filter</b> &nbsp;|&nbsp; Category: <b>@_category</b></MudText>
+
+@code {
+    private string _filter = "All";
+    private string _category = "books";
+
+    private void Pick(string filter)
+    {
+        _filter = filter;
+        // Snackbar is also a shared service from the host's AddMudServices().
+        Snackbar.Add($"Catalog filter set to '{filter}'", Severity.Info);
+    }
+}

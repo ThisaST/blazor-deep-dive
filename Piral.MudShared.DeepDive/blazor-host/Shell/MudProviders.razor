@@ -1,0 +1,29 @@
+@*
+    The single, shared MudBlazor provider layer.
+
+    [PiralExtension] exposes this Razor component to the React shell under the
+    name "mud-providers". The shell renders <ExtensionSlot name="mud-providers" />
+    ONE time inside its persistent Layout (see app-shell/src/index.tsx), so this
+    component is mounted once and survives every navigation.
+
+    Every MudBlazor overlay -- MudPopover, MudMenu, MudTooltip, MudSelect,
+    MudAutocomplete, MudDatePicker, MudDialog, Snackbar -- is teleported into the
+    providers rendered here via the shared services from Module.ConfigureServices.
+    Because there is exactly one of each provider, there is exactly one overlay
+    container in the DOM: one z-index stack, one positioning observer, no
+    duplicated popover JS.
+
+    DO NOT render these providers inside individual pilet pages. If two pilets
+    each rendered a <MudPopoverProvider />, you would get competing overlay
+    layers and unpredictable stacking.
+*@
+@attribute [PiralExtension("mud-providers")]
+
+<MudThemeProvider Theme="@_theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+@code {
+    private readonly MudTheme _theme = new();
+}

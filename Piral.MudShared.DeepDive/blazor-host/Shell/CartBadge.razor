@@ -1,0 +1,43 @@
+@*
+    A tiny component that demonstrates the React <-> Blazor interop boundary.
+
+    Exposed as the Piral extension "cart-badge" so the React shell can drop it
+    anywhere with:
+
+        // inside a React component in the shell or another pilet
+        <ExtensionSlot name="cart-badge" params={{ count: 3 }} />
+
+    React -> Blazor:  the `count` field of `params` is marshalled into the
+                      [Parameter] below (piral-blazor serializes the object to
+                      JSON and passes it through DotNet.invokeMethodAsync).
+
+    Blazor -> React:  clicking the button calls back into JavaScript via
+                      IJSRuntime. `window.muddedShell.openCart` is provided by
+                      the shell; from there the shell can app.emit() a Piral
+                      event that any pilet (React or Blazor) can subscribe to.
+
+    The MudBadge/MudIconButton it renders are themselves popover-free, but they
+    live in the SAME runtime as the shared MudPopoverProvider, which is the
+    whole point: one runtime, one DI container, one provider.
+*@
+@attribute [PiralExtension("cart-badge")]
+@inject IJSRuntime JS
+
+<MudBadge Content="Count" Color="Color.Primary" Overlap="true">
+    <MudIconButton Icon="@Icons.Material.Filled.ShoppingCart"
+                   Color="Color.Inherit"
+                   OnClick="OpenCartAsync" />
+</MudBadge>
+
+@code {
+    // Set from React via the extension params object: { count: 3 }
+    [Parameter]
+    public int Count { get; set; }
+
+    private async Task OpenCartAsync()
+    {
+        // Call out to the React shell. The shell decides what "open the cart"
+        // means and can broadcast a Piral event to every other pilet.
+        await JS.InvokeVoidAsync("muddedShell.openCart", Count);
+    }
+}

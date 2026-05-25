@@ -1,0 +1,28 @@
+{
+  "name": "mud-shared-shell",
+  "version": "1.0.0",
+  "description": "Piral React shell that boots the Blazor runtime exactly once and hosts a single, shared MudPopoverProvider for every Blazor pilet.",
+  "private": true,
+  "app": "src/index.html",
+  "scripts": {
+    "start": "piral debug",
+    "build": "piral build",
+    "declaration": "piral declaration"
+  },
+  "pilets": {
+    "externals": [
+      "@microsoft/dotnet-js-interop"
+    ]
+  },
+  "dependencies": {
+    "piral": "^1.5.4",
+    "piral-blazor": "^1.5.4"
+  },
+  "devDependencies": {
+    "piral-cli": "^1.5.4",
+    "piral-cli-webpack5": "^1.5.4",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "typescript": "^5.4.0"
+  }
+}

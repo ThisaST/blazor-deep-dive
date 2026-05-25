@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!--
+    A second SATELLITE pilet, identical wiring to pilet-catalog. The point of
+    shipping two is to prove the shared-provider claim: popovers opened from
+    pilet A and pilet B both render into the one provider hosted by blazor-host,
+    even though A and B know nothing about each other.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PiralInstance>mud-shared-shell</PiralInstance>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="8.0.17" />
+    <PackageReference Include="MudBlazor" Version="7.15.0" />
+    <PackageReference Include="Piral.Blazor.Tools" Version="1.5.4" />
+    <PackageReference Include="Piral.Blazor.Utils" Version="1.5.4" />
+  </ItemGroup>
+
+</Project>

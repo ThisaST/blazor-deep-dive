@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!--
+    A SATELLITE pilet. It contributes pages only. It does NOT:
+      * boot its own Blazor runtime  (it attaches to the shell's single runtime)
+      * call AddMudServices()         (the host already did, once)
+      * render any MudBlazor provider (the host renders them, once)
+
+    It references MudBlazor only to compile against the component types. Because
+    MudBlazor is declared as a <BlazorSharedLibrary> in the host, the toolchain
+    treats it as an external here and does not bundle a second copy.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PiralInstance>mud-shared-shell</PiralInstance>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="8.0.17" />
+    <PackageReference Include="MudBlazor" Version="7.15.0" />
+    <PackageReference Include="Piral.Blazor.Tools" Version="1.5.4" />
+    <PackageReference Include="Piral.Blazor.Utils" Version="1.5.4" />
+  </ItemGroup>
+
+</Project>

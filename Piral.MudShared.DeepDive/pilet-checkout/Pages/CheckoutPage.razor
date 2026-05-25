@@ -1,0 +1,61 @@
+@*
+    Checkout pilet page, registered at /checkout.
+
+    Demonstrates a *manually controlled* MudPopover (Open=...) alongside the
+    automatic ones (MudDatePicker, MudAutocomplete). All of them route into the
+    shared provider hosted by blazor-host -- this pilet declares no provider.
+*@
+@attribute [PiralPage("/checkout")]
+
+<MudText Typo="Typo.h4" GutterBottom="true">Checkout (pilet B)</MudText>
+
+<MudStack Spacing="3" Style="max-width: 420px;">
+
+    @* Date picker opens a calendar popover in the shared layer. *@
+    <MudDatePicker Label="Delivery date" @bind-Date="_deliveryDate" />
+
+    @* Autocomplete renders its suggestion list in the shared layer. *@
+    <MudAutocomplete T="string" Label="Country" @bind-Value="_country" SearchFunc="SearchCountries" />
+
+    @* A manually toggled popover, anchored to its button. *@
+    <div>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Secondary"
+                   OnClick="@(() => _showSummary = !_showSummary)">
+            Toggle order summary
+        </MudButton>
+
+        <MudPopover Open="_showSummary"
+                    AnchorOrigin="Origin.BottomLeft"
+                    TransformOrigin="Origin.TopLeft"
+                    Class="pa-1">
+            <MudPaper Class="pa-4" Elevation="4" Style="max-width: 320px;">
+                <MudText Typo="Typo.subtitle1">Order summary</MudText>
+                <MudText Typo="Typo.body2">Delivery: @(_deliveryDate?.ToShortDateString() ?? "—")</MudText>
+                <MudText Typo="Typo.body2">Ship to: @(_country ?? "—")</MudText>
+                <MudText Typo="Typo.caption" Class="mt-2">
+                    This popover is rendered by the host's single MudPopoverProvider.
+                </MudText>
+            </MudPaper>
+        </MudPopover>
+    </div>
+
+</MudStack>
+
+@code {
+    private DateTime? _deliveryDate = DateTime.Today.AddDays(2);
+    private string? _country = "Germany";
+    private bool _showSummary;
+
+    private static readonly string[] Countries =
+        { "Germany", "United States", "Sri Lanka", "Japan", "Brazil", "Canada" };
+
+    private Task<IEnumerable<string>> SearchCountries(string value, CancellationToken token)
+    {
+        if (string.IsNullOrEmpty(value))
+            return Task.FromResult<IEnumerable<string>>(Countries);
+
+        return Task.FromResult(Countries.Where(c =>
+            c.Contains(value, StringComparison.InvariantCultureIgnoreCase)));
+    }
+}

@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!--
+    The "host" / bootstrapper pilet. It owns three responsibilities:
+      1. It brings in MudBlazor as a *shared* dependency (so satellite pilets
+         reuse the very same assembly + service registrations).
+      2. It registers AddMudServices() exactly once (see Module.cs).
+      3. It renders the MudBlazor providers exactly once (see Shell/MudProviders.razor).
+
+    Pin the Piral.Blazor.* versions to the ones compatible with the Piral CLI
+    version used by the shell and your .NET SDK. See:
+    https://docs.piral.io/reference/documentation/blazor
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- Name of the Piral instance (the React shell package) this pilet targets. -->
+    <PiralInstance>mud-shared-shell</PiralInstance>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="8.0.17" />
+    <PackageReference Include="MudBlazor" Version="7.15.0" />
+
+    <!-- Piral.Blazor toolchain: builds the .NET project into a Piral pilet. -->
+    <PackageReference Include="Piral.Blazor.Tools" Version="1.5.4" />
+    <PackageReference Include="Piral.Blazor.Utils" Version="1.5.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Declare MudBlazor as a dependency that is SHARED with the shell and every
+      other pilet. This is the switch that guarantees a single MudBlazor
+      assembly + a single set of service registrations across the whole app.
+      Satellite pilets list the same package but do NOT mark it shared.
+    -->
+    <BlazorSharedLibrary Include="MudBlazor" />
+  </ItemGroup>
+
+</Project>

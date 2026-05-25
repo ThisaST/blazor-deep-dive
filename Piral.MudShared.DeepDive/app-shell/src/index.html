@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mud Shared Shell</title>
+
+    <!--
+      MudBlazor's stylesheet and popover JS are loaded ONCE here, at the shell
+      level. Pilets must NOT ship their own copy: a second mud.css / popover
+      script would create a competing overlay layer and break stacking.
+
+      In a real build these come from the MudBlazor NuGet package that the
+      blazor-host pilet exposes as a shared dependency; the paths below are
+      served by the Blazor static web assets pipeline.
+    -->
+    <link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script src="./index.tsx"></script>
+  </body>
+</html>
